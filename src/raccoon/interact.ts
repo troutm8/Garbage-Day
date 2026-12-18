@@ -69,6 +69,7 @@ export class Interaction {
     this.time += this.dt;
     if (this.held?.prop.removed) this.held = null;
 
+    this.raccoon.faceTarget = null;
     if (this.raccoon.state !== 'run') {
       this.release();
       this.prompt = '';
@@ -84,8 +85,24 @@ export class Interaction {
     const grabKey = input.isDown('KeyE', 'Mouse0');
     if (this.held && !grabKey) this.release();
 
+    if (this.held && !this.held.carried) {
+      // Keep facing whatever is being dragged, so pulling means walking backwards.
+      const t = this.held.prop.body.translation();
+      const r = this.held.prop.body.rotation();
+      const w = this.tmp.copy(this.held.anchor).applyQuaternion(this.tmpQuat.set(r.x, r.y, r.z, r.w));
+      this.raccoon.faceTarget = { x: t.x + w.x, z: t.z + w.z };
+    }
+
     const grabTarget = this.held ? null : this.findTarget(false);
-    if (grabTarget && input.wasPressed('KeyE', 'Mouse0')) this.grab(grabTarget);
+    if (grabTarget && input.wasPressed('KeyE', 'Mouse0')) {
+      const use = grabTarget.prop.use;
+      if (use) {
+        grabTarget.prop.use = null;
+        use.run();
+      } else {
+        this.grab(grabTarget);
+      }
+    }
 
     const chompTarget = this.findTarget(true);
     if (input.wasPressed('KeyF', 'Mouse2') && this.chompCooldown <= 0) {
@@ -96,9 +113,10 @@ export class Interaction {
 
     const hints: string[] = [];
     if (this.held) hints.push(`Holding ${this.held.prop.label} — release E to drop`);
-    else if (grabTarget) hints.push(`E — grab ${grabTarget.prop.label}`);
+    else if (grabTarget) hints.push(`E — ${grabTarget.prop.use?.prompt ?? `grab ${grabTarget.prop.label}`}`);
     if (chompTarget) {
-      hints.push(`F — ${chompTarget.prop.contents ? 'tear open' : 'eat'} ${chompTarget.prop.label}`);
+      const { prop } = chompTarget;
+      hints.push(`F — ${prop.chomp?.prompt ?? `${prop.contents ? 'tear open' : 'eat'} ${prop.label}`}`);
     }
     this.prompt = hints.join('   ·   ');
   }
@@ -127,7 +145,11 @@ export class Interaction {
     let best: Target | null = null;
 
     for (const prop of this.props.list) {
-      if (forChomp ? !(prop.edible || prop.contents) : false) continue;
+      if (forChomp) {
+        if (!(prop.edible || prop.contents || prop.chomp)) continue;
+      } else if (prop.body.isFixed() && !prop.use && !prop.onGrab) {
+        continue;
+      }
       const t = prop.body.translation();
       const r = prop.body.rotation();
       this.tmpQuat.set(r.x, r.y, r.z, r.w);
@@ -163,12 +185,23 @@ export class Interaction {
   /** True when something other than the prop itself lies between the mouth and it. */
   private blocked(prop: Prop, dx: number, dy: number, dz: number): boolean {
     if (this.held?.prop === prop) return false;
-    const length = Math.hypot(dx, dy, dz);
+    // Cast from the middle of the body, not the nose: a nose pressed against
+    // a bin can poke through its thin wall and "see" what is inside.
+    const p = this.raccoon.position;
+    const ox = p.x;
+    const oy = p.y + 0.05;
+    const oz = p.z;
+    const tx = this.mouth.x + dx - ox;
+    const ty = this.mouth.y + dy - oy;
+    const tz = this.mouth.z + dz - oz;
+    const length = Math.hypot(tx, ty, tz);
     if (length < 0.05) return false;
-    const ray = new RAPIER.Ray(this.mouth, { x: dx / length, y: dy / length, z: dz / length });
+    const ray = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: tx / length, y: ty / length, z: tz / length });
     const hit = this.world.castRay(ray, length, true, undefined, undefined, undefined, this.raccoon.body);
     const hitBody = hit?.collider.parent();
-    return !!hitBody && hitBody.handle !== prop.body.handle && this.isContainer(hitBody);
+    if (!hitBody || hitBody.handle === prop.body.handle) return false;
+    // Walls, shelves and tables block reach too: climb up or get inside.
+    return hitBody.isFixed() || this.isContainer(hitBody);
   }
 
   private isContainer(body: RAPIER.RigidBody): boolean {
@@ -191,7 +224,7 @@ export class Interaction {
       if ((dx * v.x + dz * v.z) / (dist * speed) < 0.6) continue;
       const r = prop.body.rotation();
       if (1 - 2 * (r.x * r.x + r.z * r.z) < 0.8) continue; // already on its side
-      const j = (prop.body.mass() * 3.2) / speed;
+      const j = (prop.body.mass() * 3.6) / speed;
       prop.body.applyImpulseAtPoint(
         { x: v.x * j, y: 0, z: v.z * j },
         { x: t.x, y: t.y + prop.tipHeight, z: t.z },
@@ -203,6 +236,11 @@ export class Interaction {
 
   private grab(target: Target) {
     const { prop } = target;
+    if (prop.onGrab) {
+      const first = prop.onGrab;
+      prop.onGrab = null;
+      first();
+    }
     const body = this.raccoon.body;
     let joint: RAPIER.ImpulseJoint;
 
@@ -248,7 +286,11 @@ export class Interaction {
 
   private chomp(prop: Prop) {
     if (this.held?.prop === prop) this.release();
-    if (prop.contents) {
+    if (prop.chomp) {
+      const bite = prop.chomp;
+      prop.chomp = null;
+      bite.run();
+    } else if (prop.contents) {
       burstBag(this.props, prop);
       this.events.onBurst(prop);
     } else if (prop.edible) {

@@ -29,6 +29,10 @@ const geo = {
   donut: new THREE.TorusGeometry(0.06, 0.03, 8, 14),
   drum: new THREE.CapsuleGeometry(0.04, 0.07, 4, 8),
   bone: new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6),
+  cake: new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16),
+  pot: new THREE.CylinderGeometry(0.1, 0.07, 0.14, 10),
+  jar: new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10),
+  cord: new THREE.TorusGeometry(0.12, 0.018, 6, 12, Math.PI),
 };
 
 const canMats = [0xd8433b, 0x3b7bd8, 0xc9ccd1, 0x3fa55b].map((c) => std(c, 0.4));
@@ -48,6 +52,14 @@ const mats = {
   meat: std(0xa8632e),
   card: std(0xc8a877),
   carton: std(0x4f8fd9),
+  kibble: std(0x7a4f2a),
+  sponge: std(0xf2e3c2),
+  cherry: std(0xd0202f),
+  terracotta: std(0xb5653a),
+  leaf: std(0x3f8f4a),
+  jam: new THREE.MeshStandardMaterial({ color: 0xa8324a, roughness: 0.25, transparent: true, opacity: 0.9 }),
+  lid: std(0xd9c45f, 0.4),
+  cord: std(0xe8542a, 0.6),
 };
 
 function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
@@ -203,6 +215,72 @@ export const TRASH: Record<string, TrashDef> = {
       return group(meat, bone);
     },
     collider: () => RAPIER.ColliderDesc.capsule(0.07, 0.04),
+  },
+  kibble: {
+    label: 'kibble',
+    edible: true,
+    mass: 0.02,
+    radius: 0.04,
+    mesh: () => {
+      const k = new THREE.Mesh(geo.ball, mats.kibble);
+      k.scale.setScalar(0.035);
+      return k;
+    },
+    collider: () => RAPIER.ColliderDesc.ball(0.035),
+  },
+  cake: {
+    label: 'birthday cake',
+    edible: true,
+    mass: 0.5,
+    radius: 0.15,
+    mesh: () => {
+      const icing = new THREE.Mesh(geo.cake, mats.icing);
+      icing.scale.set(1.02, 0.45, 1.02);
+      icing.position.y = 0.04;
+      const g = group(new THREE.Mesh(geo.cake, mats.sponge), icing);
+      for (let i = 0; i < 5; i++) {
+        const cherry = new THREE.Mesh(geo.ball, mats.cherry);
+        cherry.scale.setScalar(0.022);
+        cherry.position.set(Math.cos(i * 1.257) * 0.09, 0.075, Math.sin(i * 1.257) * 0.09);
+        g.add(cherry);
+      }
+      return g;
+    },
+    collider: () => RAPIER.ColliderDesc.cylinder(0.05, 0.14),
+  },
+  pot: {
+    label: 'flower pot',
+    edible: false,
+    mass: 0.4,
+    radius: 0.11,
+    mesh: () => {
+      const plant = new THREE.Mesh(geo.ball, mats.leaf);
+      plant.scale.set(0.1, 0.12, 0.1);
+      plant.position.y = 0.14;
+      return group(new THREE.Mesh(geo.pot, mats.terracotta), plant);
+    },
+    collider: () => RAPIER.ColliderDesc.cylinder(0.07, 0.09),
+  },
+  jar: {
+    label: 'jar',
+    edible: false,
+    mass: 0.2,
+    radius: 0.07,
+    mesh: () => {
+      const lid = new THREE.Mesh(geo.jar, mats.lid);
+      lid.scale.set(1.05, 0.15, 1.05);
+      lid.position.y = 0.065;
+      return group(new THREE.Mesh(geo.jar, mats.jam), lid);
+    },
+    collider: () => RAPIER.ColliderDesc.cylinder(0.065, 0.05),
+  },
+  bungee: {
+    label: 'bungee cord',
+    edible: false,
+    mass: 0.05,
+    radius: 0.12,
+    mesh: () => new THREE.Mesh(geo.cord, mats.cord),
+    collider: () => RAPIER.ColliderDesc.cuboid(0.13, 0.06, 0.02).setTranslation(0, 0.06, 0),
   },
 };
 

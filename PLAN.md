@@ -45,7 +45,9 @@ Each is a small physical puzzle, in rising difficulty:
 - **Recycling crate** — cans and bottles roll everywhere (great for noise).
 - **Compost heap** — dig.
 - **Garden shed** — lift the latch with a paw.
-- **Pet door** — flop through it into a kitchen.
+- **Pet door** — push through the flap into a kitchen. (Originally "flop
+  through it"; a tumbling raccoon cannot be steered through a small hole, so
+  it became a hinged flap to walk through.)
 - **Kitchen** — fridge, cupboards, the good bin under the sink.
 - **Dumpster** — climb in via stacked boxes; the jackpot.
 

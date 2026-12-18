@@ -2,6 +2,13 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BodySync } from '../engine/physics';
 
+/** A special thing the raccoon can do to a prop, shown in the prompt. */
+export interface PropAction {
+  /** Prompt text after the key, e.g. "lift the latch". */
+  prompt: string;
+  run: () => void;
+}
+
 /** A dynamic object in the world that the raccoon can interact with. */
 export interface Prop {
   /** Shown in the on-screen prompt, e.g. "bin lid". */
@@ -20,6 +27,12 @@ export interface Prop {
   contents: string[] | null;
   /** Height above the centre where a running raccoon shoves it; 0 = cannot be barged over. */
   tipHeight: number;
+  /** Done with the paw (E) instead of grabbing, e.g. lifting a latch. One use. */
+  use: PropAction | null;
+  /** Done by chomping (F) instead of eating, e.g. biting through a cord. One use. */
+  chomp: PropAction | null;
+  /** Called the first time it is grabbed, e.g. a fridge door coming unstuck. */
+  onGrab: (() => void) | null;
   /** Mess points for moving it from where it belongs. */
   mess: number;
   /** Spilled out of a torn bag, so it is already mess and does not score again. */
@@ -35,6 +48,9 @@ export interface PropOptions {
   edible?: boolean;
   contents?: string[] | null;
   tipHeight?: number;
+  use?: PropAction;
+  chomp?: PropAction;
+  onGrab?: () => void;
   mess?: number;
   loose?: boolean;
 }
@@ -42,11 +58,17 @@ export interface PropOptions {
 /** Owns every dynamic prop: creation, removal and mesh syncing. */
 export class Props {
   readonly list: Prop[] = [];
+  /** A fixed body at the origin for hinging doors to the world. */
+  readonly anchor: RAPIER.RigidBody;
+  /** Set by the game: award points for a one-off break-in feat. */
+  award: (label: string, points: number) => void = () => {};
 
   constructor(
     readonly scene: THREE.Scene,
     readonly world: RAPIER.World,
-  ) {}
+  ) {
+    this.anchor = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  }
 
   add(
     object: THREE.Object3D,
@@ -74,6 +96,9 @@ export class Props {
       edible: options.edible ?? false,
       contents: options.contents ?? null,
       tipHeight: options.tipHeight ?? 0,
+      use: options.use ?? null,
+      chomp: options.chomp ?? null,
+      onGrab: options.onGrab ?? null,
       mess: options.mess ?? 5,
       loose: options.loose ?? false,
       removed: false,

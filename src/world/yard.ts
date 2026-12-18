@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import type { Zone } from './build';
 import { spawnBag, spawnMetalCan, spawnRecyclingCrate, spawnWheelieBin } from './containers';
+import { buildDumpster } from './dumpster';
+import { buildHouse } from './house';
+import { buildShed } from './shed';
 import type { Props } from './props';
 import { spawnTrash } from './trash';
 
@@ -9,6 +13,8 @@ export const YARD_HALF = 14;
 
 export interface Yard {
   spawn: THREE.Vector3;
+  /** Places that score the first time the raccoon gets in. */
+  zones: Zone[];
 }
 
 /** The backyard: lawn, fence, house, a shed to climb, and bins full of trash. */
@@ -16,23 +22,6 @@ export function buildYard(props: Props): Yard {
   const { scene, world } = props;
 
   const mat = (color: number, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
-
-  /** A fixed box with a matching collider. Position is the box centre. */
-  function staticBox(
-    size: [number, number, number],
-    pos: [number, number, number],
-    material: THREE.Material,
-  ): THREE.Mesh {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-    mesh.position.set(...pos);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    world.createCollider(
-      RAPIER.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2).setTranslation(...pos),
-    );
-    return mesh;
-  }
 
   // --- Ground ---------------------------------------------------------------
   const lawn = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 200), mat(0x2f5d34, 1));
@@ -79,43 +68,8 @@ export function buildYard(props: Props): Yard {
   }
   scene.add(planks);
 
-  // --- House ------------------------------------------------------------------
-  staticBox([12, 5, 5], [-3, 2.5, -11], mat(0x8d9aa8));
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 2.4, 4), mat(0x3b2f2f));
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.set(9.4, 1, 4.6);
-  roof.position.set(-3, 6.2, -11);
-  roof.castShadow = true;
-  scene.add(roof);
-
-  const glow = new THREE.MeshStandardMaterial({
-    color: 0xffd28a,
-    emissive: 0xffb860,
-    emissiveIntensity: 1.4,
-  });
-  for (const x of [-6.5, 0.5]) {
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.3), glow);
-    win.position.set(x, 2.6, -8.49);
-    scene.add(win);
-  }
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.2), mat(0x4a3324));
-  door.position.set(-3, 1.1, -8.49);
-  scene.add(door);
-  staticBox([2.4, 0.2, 1.4], [-3, 0.1, -7.8], mat(0x9a948a));
-
-  const porch = new THREE.PointLight(0xffb060, 40, 16);
-  porch.position.set(-3, 2.9, -7.6);
-  scene.add(porch);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), glow);
-  bulb.position.set(-3, 2.9, -8.35);
-  scene.add(bulb);
-
-  // --- Shed and the steps up to its roof ---------------------------------------
-  const wood = mat(0x7a5a3a);
-  staticBox([2.6, 2.2, 2.4], [8.9, 1.1, 8], mat(0x5d6b4f));
-  staticBox([2.66, 0.12, 2.46], [8.9, 2.26, 8], mat(0x3b2f2f));
-  staticBox([1.2, 1.5, 1.2], [7.0, 0.75, 8], wood); // compost box
-  staticBox([1.2, 0.8, 1.6], [5.8, 0.4, 8], mat(0x8b6b45)); // woodpile
+  // --- Buildings ----------------------------------------------------------------
+  const zones = [buildHouse(props), buildShed(props), buildDumpster(props, -12.9, 1)];
 
   // --- Trees ------------------------------------------------------------------
   for (const [x, z] of [
@@ -181,8 +135,10 @@ export function buildYard(props: Props): Yard {
   spawnRecyclingCrate(props, 0.2, -7.3, 0.2, ['bottle', 'can', 'can', 'bottle', 'can', 'bottle']);
 
   spawnBag(props, 3.5, 0.3, -6.9, ['banana', 'can', 'paper', 'fish', 'apple', 'carton', 'pizza']);
-  spawnBag(props, 7.6, 0.3, -7.1, ['donut', 'paper', 'bottle', 'drumstick', 'can', 'apple', 'paper', 'banana']);
-  spawnBag(props, 7.9, 0.3, -6.4, ['pizza', 'can', 'can', 'fish', 'carton', 'donut']);
+  // This one is strapped shut: the cord has to be bitten through first.
+  spawnMetalCan(props, 7.9, -7.6, ['pizza', 'drumstick', 'donut', 'can', 'fish', 'apple', 'cake', 'bottle', 'banana', 'pizza'], true, true);
+  spawnBag(props, 8.9, 0.3, -7.0, ['donut', 'paper', 'bottle', 'drumstick', 'can', 'apple', 'paper', 'banana']);
+  spawnBag(props, 7.3, 0.3, -6.3, ['pizza', 'can', 'can', 'fish', 'carton', 'donut']);
   spawnBag(props, 2, 0.3, 1, ['apple', 'drumstick', 'paper', 'can', 'banana', 'pizza', 'bottle']);
 
   // A few loose scraps so there is something to eat straight away.
@@ -215,5 +171,5 @@ export function buildYard(props: Props): Yard {
   moon.position.set(-90, 130, 60);
   scene.add(moon);
 
-  return { spawn: new THREE.Vector3(0, 0.6, 5) };
+  return { spawn: new THREE.Vector3(0, 0.6, 5), zones };
 }

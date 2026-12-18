@@ -33,7 +33,7 @@ const rapSheet = new RapSheet(score, save.goals);
 
 score.onEvent((e) => {
   if (e.kind === 'goal') return; // goals get a banner instead
-  hud.feed(e.multiplier > 1 ? `${e.label}  ×${e.multiplier}` : e.label, e.points, e.kind === 'topple' || e.kind === 'stuffed');
+  hud.feed(e.multiplier > 1 ? `${e.label}  ×${e.multiplier}` : e.label, e.points, e.kind === 'topple' || e.kind === 'stuffed' || e.kind === 'breakin');
 });
 rapSheet.onComplete((goal) => {
   hud.toast(goal.title, `Rap sheet updated: ${goal.description.toLowerCase()}`);
@@ -51,12 +51,15 @@ setInterval(() => {
 }, 5000);
 window.addEventListener('pagehide', persist);
 
+props.award = (label, points) => score.mess('breakin', label, points);
+const entered = new Set<string>();
+
 const interaction = new Interaction(world, raccoon, props, scene, FIXED_STEP, {
   onEat: (prop) => {
     score.mess('eat', `Ate ${prop.label}`, 10);
     belly.eat();
   },
-  onBurst: () => score.mess('burst', 'Tore open trash bag', 30),
+  onBurst: (prop) => score.mess('burst', `Tore open ${prop.label}`, 30),
 });
 
 const follow = new FollowCamera(camera, world, renderer.domElement);
@@ -102,6 +105,16 @@ renderer.setAnimationLoop((now) => {
     mess.update(FIXED_STEP);
     // The shed roof is the only place this high that a raccoon can stand.
     if (raccoon.grounded && raccoon.position.y > 2.4) rapSheet.advance('roof-rat');
+    // Getting inside somewhere scores once.
+    const rp = raccoon.position;
+    for (const zone of yard.zones) {
+      if (entered.has(zone.label)) continue;
+      if (rp.x < zone.min[0] || rp.x > zone.max[0] || rp.y < zone.min[1] || rp.y > zone.max[1]) continue;
+      if (rp.z < zone.min[2] || rp.z > zone.max[2]) continue;
+      entered.add(zone.label);
+      score.mess('breakin', zone.label, zone.points);
+      if (zone.goal) rapSheet.advance(zone.goal);
+    }
     props.capture();
     raccoonSync.capture();
     input.endStep();

@@ -33,9 +33,18 @@ const CAN_T = 0.04;
 const CAN_SIDES = 10;
 const metal = std(0x9aa3ad, 0.45, 0.35);
 const metalDark = std(0x6f7780, 0.5, 0.35);
+const cordMat = std(0xe8542a, 0.6);
 
 /** A classic round bin with an optional loose lid. Hollow, so trash really sits inside. */
-export function spawnMetalCan(props: Props, x: number, z: number, contents: string[], lidded: boolean) {
+export function spawnMetalCan(
+  props: Props,
+  x: number,
+  z: number,
+  contents: string[],
+  lidded: boolean,
+  /** Strap the lid down with a bungee cord that must be bitten through. */
+  corded = false,
+) {
   const colliders: RAPIER.ColliderDesc[] = [];
   const partMass = 5 / (CAN_SIDES + 1);
   const segHalf = CAN_R * Math.tan(Math.PI / CAN_SIDES) + 0.005;
@@ -70,7 +79,7 @@ export function spawnMetalCan(props: Props, x: number, z: number, contents: stri
     mesh.add(ring);
   }
 
-  props.add(mesh, RAPIER.RigidBodyDesc.dynamic().setTranslation(x, CAN_H / 2 + 0.01, z).setCcdEnabled(true), colliders, {
+  const bin = props.add(mesh, RAPIER.RigidBodyDesc.dynamic().setTranslation(x, CAN_H / 2 + 0.01, z).setCcdEnabled(true), colliders, {
     label: 'bin',
     radius: CAN_R,
     mess: 20,
@@ -90,7 +99,7 @@ export function spawnMetalCan(props: Props, x: number, z: number, contents: stri
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), metalDark);
     knob.position.y = 0.09;
     lid.add(plate, dome, knob);
-    props.add(
+    const lidProp = props.add(
       lid,
       RAPIER.RigidBodyDesc.dynamic().setTranslation(x, CAN_H + 0.04, z).setCcdEnabled(true),
       [
@@ -99,6 +108,31 @@ export function spawnMetalCan(props: Props, x: number, z: number, contents: stri
       ],
       { label: 'bin lid', radius: CAN_R, mess: 15, handles: [new THREE.Vector3(0, 0.09, 0)] },
     );
+
+    if (corded) {
+      const identity = { x: 0, y: 0, z: 0, w: 1 };
+      const strap = props.world.createImpulseJoint(
+        RAPIER.JointData.fixed({ x: 0, y: CAN_H / 2 + 0.03, z: 0 }, identity, { x: 0, y: 0, z: 0 }, identity),
+        bin.body,
+        lidProp.body,
+        true,
+      );
+      // The cord arches over the lid from one side of the bin to the other.
+      const cord = new THREE.Mesh(new THREE.TorusGeometry(CAN_R + 0.06, 0.022, 6, 18, Math.PI), cordMat);
+      cord.position.y = CAN_H / 2 - 0.12;
+      cord.castShadow = true;
+      mesh.add(cord);
+      bin.chomp = {
+        prompt: 'bite through bungee cord',
+        run: () => {
+          props.world.removeImpulseJoint(strap, true);
+          mesh.remove(cord);
+          const t = bin.body.translation();
+          spawnTrash(props, 'bungee', { x: t.x, y: t.y + CAN_H / 2 + 0.3, z: t.z }, { x: 0, y: 3.5, z: 0 }, true);
+          props.award('Snapped bungee cord', 25);
+        },
+      };
+    }
   }
 }
 
@@ -216,12 +250,23 @@ export function spawnRecyclingCrate(props: Props, x: number, z: number, yaw: num
 // --- Trash bags -------------------------------------------------------------------
 
 const BAG_R = 0.28;
-const bagMat = std(0x1d1d24, 0.35);
+const blackBagMat = std(0x1d1d24, 0.35);
 const bagGeo = new THREE.SphereGeometry(BAG_R, 12, 9);
 const knotGeo = new THREE.ConeGeometry(0.07, 0.14, 7);
 
-export function spawnBag(props: Props, x: number, y: number, z: number, contents: string[]): Prop {
+const sackMat = std(0xc9a25a, 0.9);
+
+export function spawnBag(
+  props: Props,
+  x: number,
+  y: number,
+  z: number,
+  contents: string[],
+  /** A paper sack of something tasty instead of a black bin bag. */
+  sackOf?: string,
+): Prop {
   const mesh = new THREE.Group();
+  const bagMat = sackOf ? sackMat : blackBagMat;
   const sack = new THREE.Mesh(bagGeo, bagMat);
   sack.scale.set(1, 0.88, 1);
   const knot = new THREE.Mesh(knotGeo, bagMat);
@@ -232,7 +277,7 @@ export function spawnBag(props: Props, x: number, y: number, z: number, contents
     mesh,
     RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.4).setAngularDamping(4),
     [RAPIER.ColliderDesc.ball(BAG_R * 0.92).setMass(1.5).setFriction(1)],
-    { label: 'trash bag', radius: BAG_R, contents, mess: 10 },
+    { label: sackOf ? `sack of ${sackOf}` : 'trash bag', radius: BAG_R, contents, mess: 10 },
   );
 }
 
@@ -261,7 +306,7 @@ export function burstBag(props: Props, bag: Prop) {
   });
 
   props.add(
-    new THREE.Mesh(scrapGeo, bagMat),
+    new THREE.Mesh(scrapGeo, blackBagMat),
     RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x, Math.max(p.y - 0.15, 0.03), p.z).setAngularDamping(2),
     [RAPIER.ColliderDesc.cylinder(0.01, 0.28).setMass(0.05).setFriction(1)],
     { label: 'torn bag', radius: 0.28, carryable: true, loose: true },

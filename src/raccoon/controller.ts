@@ -37,6 +37,8 @@ export class Raccoon {
   grounded = false;
   /** 0 = empty, 1 = stuffed. A full belly is slower, heavier-footed and bouncier. */
   belly = 0;
+  /** While dragging something, a point to keep facing, so the raccoon backs away from it. */
+  faceTarget: { x: number; z: number } | null = null;
 
   private collider: RAPIER.Collider;
   private yaw = 0;
@@ -153,8 +155,11 @@ export class Raccoon {
 
     // Turn to face the direction of travel.
     let turn = 0;
-    if (moving) {
-      const want = Math.atan2(dx, dz);
+    if (moving || this.faceTarget) {
+      const p = this.body.translation();
+      const want = this.faceTarget
+        ? Math.atan2(this.faceTarget.x - p.x, this.faceTarget.z - p.z)
+        : Math.atan2(dx, dz);
       const diff = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
       turn = THREE.MathUtils.clamp(diff * TURN_RATE, -MAX_TURN_SPEED, MAX_TURN_SPEED);
     }

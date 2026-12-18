@@ -5,9 +5,11 @@ garbage day. Break into things, eat trash, make a mess.
 
 **Play it:** https://troutm8.github.io/Garbage-Day/
 
-See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M3 —
-the loop**. Tip bins, tear open trash bags and eat what falls out to build a
-mess score, chain combos, fill your belly and tick off the rap sheet.
+See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M4 —
+breaking in**. Every container needs a different trick: tip the open bin,
+pull the lid off another, bite through a bungee cord, lift the shed latch,
+squeeze through the pet door into the kitchen, pull the fridge open, and climb
+the boxes into the dumpster.
 
 ## Controls
 
@@ -16,8 +18,8 @@ mess score, chain combos, fill your belly and tick off the rap sheet.
 | Move | WASD or arrow keys |
 | Sprint | Shift |
 | Jump | Space |
-| Grab and drag (hold) | E or left mouse |
-| Chomp: eat trash, tear open bags | F or right mouse |
+| Grab and drag (hold); lift latches | E or left mouse |
+| Chomp: eat trash, tear open bags, bite cords | F or right mouse |
 | Flop (go limp) / get up | Q |
 | Wriggle while limp | WASD |
 | Look around | Mouse (click the game first) |
@@ -37,7 +39,9 @@ landing.
   in a chain raise the multiplier, up to ×5.
 - **Belly** — fills as you eat and slowly digests. A full belly is worth a
   bonus and makes the raccoon rounder, slower and bouncier.
-- **Rap sheet** — six goals, each worth a bonus. Completed goals and your best
+- **Break-ins** — one-off points for snapping the bungee cord, unlatching the
+  shed, opening the fridge, and getting into the shed, kitchen and dumpster.
+- **Rap sheet** — eight goals, each worth a bonus. Completed goals and your best
   score are saved in the browser; "Reset progress" on the pause screen wipes
   them.
 

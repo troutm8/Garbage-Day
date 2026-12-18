@@ -8,7 +8,7 @@ export interface Goal {
   target?: number;
 }
 
-/** The first page of the rap sheet. */
+/** The rap sheet so far. */
 export const GOALS: Goal[] = [
   { id: 'first-bite', title: 'First Bite', description: 'Eat a piece of trash' },
   { id: 'timber', title: 'Timber!', description: 'Knock over a bin' },
@@ -16,6 +16,8 @@ export const GOALS: Goal[] = [
   { id: 'roof-rat', title: 'Roof Rat', description: 'Get onto the shed roof' },
   { id: 'chain-reaction', title: 'Chain Reaction', description: 'Reach a ×5 combo' },
   { id: 'stuffed', title: 'Stuffed', description: 'Fill your belly' },
+  { id: 'kitchen', title: 'Breaking and Entering', description: 'Get into the kitchen' },
+  { id: 'dumpster', title: 'Dumpster Diver', description: 'Climb into the dumpster' },
 ];
 
 const GOAL_BONUS = 150;
