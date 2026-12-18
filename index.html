@@ -6,40 +6,111 @@
     <title>Garbage Day</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
+      body { font-family: system-ui, sans-serif; color: #e8ecff; }
       canvas { display: block; }
-      #hint {
-        position: fixed; left: 16px; bottom: 14px; margin: 0;
-        font: 600 14px/1.4 system-ui, sans-serif; color: #e8ecff; opacity: 0.85;
-        text-shadow: 0 1px 3px #000a; user-select: none; pointer-events: none;
-      }
-      #prompt {
-        position: fixed; left: 0; right: 0; bottom: 64px; margin: 0; text-align: center;
-        font: 700 18px/1.4 system-ui, sans-serif; color: #fff3b0;
-        text-shadow: 0 1px 4px #000c; user-select: none; pointer-events: none;
-      }
-      #eaten {
-        position: fixed; left: 16px; top: 12px; margin: 0;
-        font: 700 18px/1.4 system-ui, sans-serif; color: #e8ecff;
-        text-shadow: 0 1px 4px #000c; user-select: none; pointer-events: none;
-      }
+      .hud { position: fixed; margin: 0; user-select: none; pointer-events: none; text-shadow: 0 1px 4px #000c; }
+
+      /* Score, combo and belly: top left */
+      #stats { left: 16px; top: 12px; width: 230px; padding: 10px 12px; border-radius: 10px; background: #0b102099; }
+      #score { font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+      #score-label { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+      #best { font-size: 13px; font-weight: 600; opacity: 0.7; min-height: 18px; }
+      #combo { margin-top: 6px; }
+      #combo-text { display: inline-block; font-size: 22px; font-weight: 800; color: #ffd65c; }
+      #combo-text.pop { animation: pop 0.25s ease-out; }
+      .bar { height: 8px; border-radius: 4px; background: #0008; overflow: hidden; }
+      #combo-bar { height: 100%; background: #ffd65c; }
+      #belly { margin-top: 12px; }
+      #belly-label { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; margin-bottom: 3px; }
+      #belly .bar { height: 12px; border-radius: 6px; }
+      #belly-fill { height: 100%; width: 0; background: #f08bb4; transition: width 0.25s; }
+      #belly-fill.full { background: #ff5c8a; }
+
+      /* Score feed: under the stats */
+      #feed { left: 28px; top: 196px; font-size: 15px; font-weight: 700; }
+      .feed-line { animation: feed 2.2s ease-out forwards; white-space: pre; }
+      .feed-line.big { font-size: 19px; color: #ffd65c; }
+
+      /* Rap sheet: top right */
+      #rap { right: 16px; top: 12px; width: 230px; padding: 10px 12px; border-radius: 10px; background: #0b102099; }
+      #rap h2 { margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+      #goals { margin: 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; line-height: 1.55; }
+      #goals li::before { content: '☐  '; }
+      #goals li.done { opacity: 0.55; text-decoration: line-through; }
+      #goals li.done::before { content: '☑  '; }
+
+      /* Banner */
+      #toast { left: 0; right: 0; top: 22%; text-align: center; opacity: 0; }
+      #toast.show { animation: toast 3s ease-out forwards; }
+      .toast-title { font-size: clamp(34px, 6vw, 64px); font-weight: 900; color: #ffd65c; }
+      .toast-sub { font-size: 18px; font-weight: 700; }
+
+      #prompt { left: 0; right: 0; bottom: 64px; text-align: center; font-size: 18px; font-weight: 700; color: #fff3b0; }
+      #hint { left: 16px; bottom: 14px; font-size: 14px; font-weight: 600; opacity: 0.85; }
+
+      /* Start / pause screen */
       #start {
-        position: fixed; inset: 0; display: grid; place-content: start center; padding-top: 12vh; text-align: center;
-        font-family: system-ui, sans-serif; color: #e8ecff; pointer-events: none;
-        background: linear-gradient(#0b1020cc, #0b102000 55%);
+        position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
+        background: #0b1020cc; pointer-events: none;
       }
       #start[hidden] { display: none; }
-      #start h1 { margin: 0; font-size: clamp(40px, 8vw, 88px); letter-spacing: 0.02em; text-shadow: 0 3px 12px #000c; }
-      #start p { margin: 10px 0 0; font-size: 18px; font-weight: 600; opacity: 0.9; text-shadow: 0 1px 4px #000c; }
+      #start h1 { margin: 0; font-size: clamp(44px, 9vw, 96px); letter-spacing: 0.02em; text-shadow: 0 3px 12px #000c; }
+      #start .tag { margin: 6px 0 22px; font-size: 19px; font-weight: 600; max-width: 34em; }
+      #start table { border-collapse: collapse; font-size: 15px; text-align: left; }
+      #start td { padding: 3px 12px; }
+      #start td:first-child { text-align: right; font-weight: 800; color: #ffd65c; }
+      #start .go { margin: 24px 0 0; font-size: 22px; font-weight: 800; animation: pulse 1.6s ease-in-out infinite; }
+      #reset {
+        margin-top: 26px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px;
+        color: #e8ecffaa; background: none; border: 1px solid #e8ecff44; border-radius: 6px; padding: 4px 10px;
+      }
+      #reset:hover { color: #fff; border-color: #fff; }
+
+      @keyframes pop { from { transform: scale(1.6); } to { transform: scale(1); } }
+      @keyframes feed { 0% { opacity: 0; transform: translateX(-12px); } 8% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes toast { 0% { opacity: 0; transform: scale(0.7); } 10% { opacity: 1; transform: scale(1.05); } 16% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes pulse { 50% { opacity: 0.55; } }
     </style>
   </head>
   <body>
+    <div id="stats" class="hud">
+      <div id="score-label">Mess</div>
+      <div id="score">0</div>
+      <div id="best"></div>
+      <div id="combo" hidden>
+        <span id="combo-text"></span>
+        <div class="bar"><div id="combo-bar"></div></div>
+      </div>
+      <div id="belly">
+        <div id="belly-label">Belly</div>
+        <div class="bar"><div id="belly-fill"></div></div>
+      </div>
+    </div>
+    <div id="feed" class="hud"></div>
+    <div id="rap" class="hud">
+      <h2>Rap sheet</h2>
+      <ul id="goals"></ul>
+    </div>
+    <div id="toast" class="hud"></div>
+    <p id="prompt" class="hud"></p>
+    <p id="hint" class="hud"></p>
+
     <div id="start">
       <h1>Garbage Day</h1>
-      <p>Click to play</p>
+      <p class="tag">You are a raccoon. The bins are full. Knock them over, tear open the bags, eat the trash and make a mess.</p>
+      <table>
+        <tr><td>WASD</td><td>Move</td></tr>
+        <tr><td>Mouse</td><td>Look around</td></tr>
+        <tr><td>Shift</td><td>Sprint (sprint into a bin to knock it over)</td></tr>
+        <tr><td>Space</td><td>Jump</td></tr>
+        <tr><td>E / left mouse</td><td>Grab and drag (hold)</td></tr>
+        <tr><td>F / right mouse</td><td>Chomp: eat trash, tear open bags</td></tr>
+        <tr><td>Q</td><td>Flop</td></tr>
+        <tr><td>Esc</td><td>Pause</td></tr>
+      </table>
+      <p class="go">Click to play</p>
+      <button id="reset" type="button">Reset progress</button>
     </div>
-    <p id="eaten"></p>
-    <p id="prompt"></p>
-    <p id="hint"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

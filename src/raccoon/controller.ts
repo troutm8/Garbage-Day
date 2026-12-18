@@ -35,6 +35,8 @@ export class Raccoon {
   readonly body: RAPIER.RigidBody;
   state: RaccoonState = 'run';
   grounded = false;
+  /** 0 = empty, 1 = stuffed. A full belly is slower, heavier-footed and bouncier. */
+  belly = 0;
 
   private collider: RAPIER.Collider;
   private yaw = 0;
@@ -124,7 +126,7 @@ export class Raccoon {
       dz /= len;
     }
 
-    const top = input.isDown('ShiftLeft', 'ShiftRight') ? SPRINT_SPEED : WALK_SPEED;
+    const top = (input.isDown('ShiftLeft', 'ShiftRight') ? SPRINT_SPEED : WALK_SPEED) * (1 - 0.25 * this.belly);
     const k = Math.min(1, (this.grounded ? GROUND_ACCEL : AIR_ACCEL) * dt);
     let vx = v.x;
     let vz = v.z;
@@ -138,7 +140,7 @@ export class Raccoon {
     let vy = v.y;
     if (input.wasPressed('Space')) this.jumpBuffer = JUMP_BUFFER;
     if (this.jumpBuffer > 0 && this.coyote > 0 && this.jumpCooldown <= 0) {
-      vy = JUMP_SPEED;
+      vy = JUMP_SPEED * (1 - 0.12 * this.belly);
       this.jumpBuffer = 0;
       this.coyote = 0;
       this.jumpCooldown = 0.2;
@@ -281,7 +283,7 @@ export class Raccoon {
     this.collider.setFrictionCombineRule(
       grippy ? RAPIER.CoefficientCombineRule.Average : RAPIER.CoefficientCombineRule.Min,
     );
-    this.collider.setRestitution(grippy ? 0.35 : 0);
+    this.collider.setRestitution(grippy ? 0.35 + 0.5 * this.belly : 0);
     this.body.setAngularDamping(grippy ? 0.8 : 0);
   }
 

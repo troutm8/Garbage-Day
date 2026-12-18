@@ -143,7 +143,7 @@ export function buildYard(props: Props): Yard {
       new THREE.Mesh(crateGeo, mat(crateColors[i % crateColors.length])),
       RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z),
       [RAPIER.ColliderDesc.cuboid(0.25, 0.25, 0.25).setDensity(12).setFriction(0.7)],
-      { label: 'crate', radius: 0.3 },
+      { label: 'crate', radius: 0.3, mess: 10 },
     );
 
   // A pyramid begging to be knocked over.

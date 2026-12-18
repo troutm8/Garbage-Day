@@ -1,0 +1,73 @@
+import type { Score, ScoreEvent } from './score';
+
+export interface Goal {
+  id: string;
+  title: string;
+  description: string;
+  /** How many times the thing must happen; 1 if omitted. */
+  target?: number;
+}
+
+/** The first page of the rap sheet. */
+export const GOALS: Goal[] = [
+  { id: 'first-bite', title: 'First Bite', description: 'Eat a piece of trash' },
+  { id: 'timber', title: 'Timber!', description: 'Knock over a bin' },
+  { id: 'rip-and-tear', title: 'Rip and Tear', description: 'Tear open 3 trash bags', target: 3 },
+  { id: 'roof-rat', title: 'Roof Rat', description: 'Get onto the shed roof' },
+  { id: 'chain-reaction', title: 'Chain Reaction', description: 'Reach a ×5 combo' },
+  { id: 'stuffed', title: 'Stuffed', description: 'Fill your belly' },
+];
+
+const GOAL_BONUS = 150;
+
+/** Tracks the rap-sheet goals. Completed goals persist between sessions. */
+export class RapSheet {
+  private done: Set<string>;
+  private progress = new Map<string, number>();
+  private listeners: ((goal: Goal) => void)[] = [];
+
+  constructor(
+    private score: Score,
+    completed: string[],
+  ) {
+    this.done = new Set(completed);
+    score.onEvent((e) => this.onScore(e));
+  }
+
+  onComplete(listener: (goal: Goal) => void) {
+    this.listeners.push(listener);
+  }
+
+  get completed(): string[] {
+    return [...this.done];
+  }
+
+  isDone(id: string) {
+    return this.done.has(id);
+  }
+
+  progressOf(goal: Goal) {
+    return this.done.has(goal.id) ? (goal.target ?? 1) : (this.progress.get(goal.id) ?? 0);
+  }
+
+  /** Report that a goal's condition happened once. */
+  advance(id: string) {
+    if (this.done.has(id)) return;
+    const goal = GOALS.find((g) => g.id === id);
+    if (!goal) return;
+    const n = (this.progress.get(id) ?? 0) + 1;
+    this.progress.set(id, n);
+    if (n < (goal.target ?? 1)) return;
+    this.done.add(id);
+    this.score.bonus('goal', `Rap sheet: ${goal.title}`, GOAL_BONUS);
+    for (const l of this.listeners) l(goal);
+  }
+
+  private onScore(e: ScoreEvent) {
+    if (e.kind === 'eat') this.advance('first-bite');
+    if (e.kind === 'topple') this.advance('timber');
+    if (e.kind === 'burst') this.advance('rip-and-tear');
+    if (e.kind === 'stuffed') this.advance('stuffed');
+    if (e.multiplier >= 5) this.advance('chain-reaction');
+  }
+}

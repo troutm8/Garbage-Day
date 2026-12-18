@@ -7,6 +7,8 @@ export interface PoseInput {
   vy: number;
   grounded: boolean;
   flopped: boolean;
+  /** 0 = empty, 1 = stuffed. */
+  belly: number;
 }
 
 const FUR = 0xa8a096;
@@ -145,6 +147,9 @@ export class RaccoonModel {
       hip.rotation.x = (run + reach) * (1 - flop) + (front * -0.5 + limp) * flop;
       hip.rotation.z = side * 1.1 * flop;
     });
+
+    // A full belly makes for a rounder raccoon.
+    this.body.scale.set(1 + 0.45 * pose.belly, 1 + 0.08 * pose.belly, 1.08 * (1 + 0.4 * pose.belly));
 
     // Body bob and head.
     this.body.position.y = Math.abs(Math.sin(this.stride)) * 0.025 * gait * (1 - flop);

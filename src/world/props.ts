@@ -20,6 +20,10 @@ export interface Prop {
   contents: string[] | null;
   /** Height above the centre where a running raccoon shoves it; 0 = cannot be barged over. */
   tipHeight: number;
+  /** Mess points for moving it from where it belongs. */
+  mess: number;
+  /** Spilled out of a torn bag, so it is already mess and does not score again. */
+  loose: boolean;
   removed: boolean;
 }
 
@@ -31,6 +35,8 @@ export interface PropOptions {
   edible?: boolean;
   contents?: string[] | null;
   tipHeight?: number;
+  mess?: number;
+  loose?: boolean;
 }
 
 /** Owns every dynamic prop: creation, removal and mesh syncing. */
@@ -68,6 +74,8 @@ export class Props {
       edible: options.edible ?? false,
       contents: options.contents ?? null,
       tipHeight: options.tipHeight ?? 0,
+      mess: options.mess ?? 5,
+      loose: options.loose ?? false,
       removed: false,
     };
     prop.sync.apply(1);

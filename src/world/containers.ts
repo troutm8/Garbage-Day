@@ -73,6 +73,7 @@ export function spawnMetalCan(props: Props, x: number, z: number, contents: stri
   props.add(mesh, RAPIER.RigidBodyDesc.dynamic().setTranslation(x, CAN_H / 2 + 0.01, z).setCcdEnabled(true), colliders, {
     label: 'bin',
     radius: CAN_R,
+    mess: 20,
     tipHeight: CAN_H / 2,
     handles: [0, 1, 2, 3].map(
       (i) => new THREE.Vector3(Math.sin((i * Math.PI) / 2) * CAN_R, CAN_H / 2 - 0.04, Math.cos((i * Math.PI) / 2) * CAN_R),
@@ -96,7 +97,7 @@ export function spawnMetalCan(props: Props, x: number, z: number, contents: stri
         RAPIER.ColliderDesc.cylinder(0.02, CAN_R + 0.03).setMass(0.6).setFriction(0.8),
         RAPIER.ColliderDesc.ball(0.045).setTranslation(0, 0.09, 0).setMass(0.1),
       ],
-      { label: 'bin lid', radius: CAN_R, handles: [new THREE.Vector3(0, 0.09, 0)] },
+      { label: 'bin lid', radius: CAN_R, mess: 15, handles: [new THREE.Vector3(0, 0.09, 0)] },
     );
   }
 }
@@ -144,6 +145,7 @@ export function spawnWheelieBin(props: Props, x: number, z: number, yaw: number,
     {
       label: 'wheelie bin',
       radius: WB_W / 2,
+      mess: 20,
       tipHeight: WB_H / 2,
       handles: [new THREE.Vector3(0, WB_H / 2 - 0.04, WB_D / 2), new THREE.Vector3(0, WB_H / 2 - 0.04, -WB_D / 2)],
     },
@@ -161,7 +163,7 @@ export function spawnWheelieBin(props: Props, x: number, z: number, yaw: number,
     lidMesh,
     RAPIER.RigidBodyDesc.dynamic().setTranslation(x, WB_H + 0.035, z).setRotation(yawQuat(yaw)).setCcdEnabled(true),
     [RAPIER.ColliderDesc.cuboid(...lidHalf).setMass(0.8).setFriction(0.8)],
-    { label: 'bin lid', radius: WB_W / 2, handles: [new THREE.Vector3(0, 0, lidHalf[2] + 0.02)] },
+    { label: 'bin lid', radius: WB_W / 2, mess: 0, handles: [new THREE.Vector3(0, 0, lidHalf[2] + 0.02)] },
   );
   props.world.createImpulseJoint(
     RAPIER.JointData.revolute(
@@ -204,6 +206,7 @@ export function spawnRecyclingCrate(props: Props, x: number, z: number, yaw: num
     {
       label: 'recycling crate',
       radius: W / 2,
+      mess: 15,
       handles: [new THREE.Vector3(W / 2, H / 2, 0), new THREE.Vector3(-W / 2, H / 2, 0)],
     },
   );
@@ -229,7 +232,7 @@ export function spawnBag(props: Props, x: number, y: number, z: number, contents
     mesh,
     RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.4).setAngularDamping(4),
     [RAPIER.ColliderDesc.ball(BAG_R * 0.92).setMass(1.5).setFriction(1)],
-    { label: 'trash bag', radius: BAG_R, contents },
+    { label: 'trash bag', radius: BAG_R, contents, mess: 10 },
   );
 }
 
@@ -253,6 +256,7 @@ export function burstBag(props: Props, bag: Prop) {
       kind,
       { x: p.x + dir.x * 0.16, y: Math.max(p.y, 0.12) + up, z: p.z + dir.z * 0.16 },
       { x: v.x + dir.x * (1.5 + Math.random() * 2), y: 2.5 + Math.random() * 2.5, z: v.z + dir.z * (1.5 + Math.random() * 2) },
+      true,
     );
   });
 
@@ -260,6 +264,6 @@ export function burstBag(props: Props, bag: Prop) {
     new THREE.Mesh(scrapGeo, bagMat),
     RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x, Math.max(p.y - 0.15, 0.03), p.z).setAngularDamping(2),
     [RAPIER.ColliderDesc.cylinder(0.01, 0.28).setMass(0.05).setFriction(1)],
-    { label: 'torn bag', radius: 0.28, carryable: true },
+    { label: 'torn bag', radius: 0.28, carryable: true, loose: true },
   );
 }

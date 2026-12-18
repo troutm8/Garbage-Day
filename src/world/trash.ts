@@ -214,6 +214,7 @@ export function spawnTrash(
   kind: string,
   pos: THREE.Vector3Like,
   velocity?: THREE.Vector3Like,
+  loose = false,
 ): Prop {
   const def = TRASH[kind];
   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2);
@@ -232,6 +233,7 @@ export function spawnTrash(
     radius: def.radius,
     carryable: true,
     edible: def.edible,
+    loose,
   });
 }
 

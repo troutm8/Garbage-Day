@@ -27,10 +27,13 @@ interface Target {
   distance: number;
 }
 
+export interface InteractionEvents {
+  onEat(prop: Prop): void;
+  onBurst(prop: Prop): void;
+}
+
 /** Paw (grab and drag) and chomp (eat, burst bags). */
 export class Interaction {
-  /** Pieces of trash eaten so far. */
-  eaten = 0;
   /** Context hint for the HUD; empty when nothing is in reach. */
   prompt = '';
 
@@ -49,6 +52,7 @@ export class Interaction {
     private props: Props,
     scene: THREE.Scene,
     private dt: number,
+    private events: InteractionEvents,
   ) {
     // A stretchy arm drawn between the raccoon and whatever it is dragging.
     this.arm = new THREE.Mesh(
@@ -246,9 +250,10 @@ export class Interaction {
     if (this.held?.prop === prop) this.release();
     if (prop.contents) {
       burstBag(this.props, prop);
+      this.events.onBurst(prop);
     } else if (prop.edible) {
       this.props.remove(prop);
-      this.eaten++;
+      this.events.onEat(prop);
     }
   }
 }
