@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export interface PoseInput {
   /** Horizontal speed in m/s. */
@@ -11,17 +12,24 @@ export interface PoseInput {
   belly: number;
 }
 
-const FUR = 0xa8a096;
-const FUR_LIGHT = 0xd9d2c4;
-const FUR_DARK = 0x383230;
+const FUR = 0x8f8a93;
+const FUR_LIGHT = 0xe9e2d2;
+const FUR_DARK = 0x35303a;
+const PINK = 0xe59aa0;
+
+const block = (w: number, h: number, d: number, material: THREE.Material, bevel = 0.25) => {
+  const radius = Math.min(w, h, d) * bevel;
+  return new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, radius), material);
+};
 
 /**
- * Placeholder raccoon built from primitive shapes. Faces +Z; the origin is
- * the centre of the physics capsule, with the paws at y = -groundOffset.
+ * The raccoon, built from chunky bevelled blocks to sit alongside the
+ * blocky CC0 models. Faces +Z; the origin is the centre of the physics
+ * capsule, with the paws at y = -groundOffset.
  */
 export class RaccoonModel {
   readonly root = new THREE.Group();
-  private body: THREE.Mesh;
+  private body: THREE.Group;
   private head = new THREE.Group();
   private legs: THREE.Group[] = [];
   private tail: THREE.Group[] = [];
@@ -31,87 +39,65 @@ export class RaccoonModel {
   private chompTime = 0;
 
   constructor() {
-    const fur = new THREE.MeshStandardMaterial({ color: FUR, roughness: 0.9 });
-    const light = new THREE.MeshStandardMaterial({ color: FUR_LIGHT, roughness: 0.9 });
-    const dark = new THREE.MeshStandardMaterial({ color: FUR_DARK, roughness: 0.8 });
+    const flat = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0 });
+    const fur = flat(FUR);
+    const light = flat(FUR_LIGHT);
+    const dark = flat(FUR_DARK);
+    const pink = flat(PINK);
     const eye = new THREE.MeshStandardMaterial({
       color: 0xfff3b0,
       emissive: 0xffe680,
       emissiveIntensity: 1.6,
     });
+    const add = (parent: THREE.Object3D, mesh: THREE.Mesh, x: number, y: number, z: number) => {
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      return mesh;
+    };
 
-    // Body: a fat capsule lying along Z.
-    this.body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.36, 6, 14), fur);
-    this.body.rotation.x = Math.PI / 2;
-    this.body.scale.set(1, 1, 1.08);
+    // Body: one fat block with a pale tummy.
+    this.body = new THREE.Group();
     this.root.add(this.body);
+    add(this.body, block(0.4, 0.34, 0.6, fur), 0, 0, 0);
+    add(this.body, block(0.3, 0.1, 0.44, light), 0, -0.13, 0.02);
 
-    // Head.
+    // Head: as wide as the body, the way the blocky pets are built.
     this.head.position.set(0, 0.1, 0.4);
     this.root.add(this.head);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), fur);
-    skull.scale.set(1.12, 0.95, 1);
-    this.head.add(skull);
-
-    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), light);
-    snout.position.set(0, -0.045, 0.15);
-    snout.scale.set(1, 0.8, 1.3);
-    this.head.add(snout);
-
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), dark);
-    nose.position.set(0, -0.03, 0.245);
-    this.head.add(nose);
-
+    add(this.head, block(0.46, 0.36, 0.34, fur), 0, 0, 0);
+    // Pale brow, the bandit mask below it, then the muzzle.
+    add(this.head, block(0.4, 0.07, 0.05, light, 0.3), 0, 0.105, 0.155);
+    add(this.head, block(0.2, 0.13, 0.12, light), 0, -0.085, 0.19);
+    add(this.head, block(0.075, 0.055, 0.05, dark, 0.35), 0, -0.04, 0.255);
     for (const side of [-1, 1]) {
-      // The bandit mask.
-      const mask = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), dark);
-      mask.position.set(side * 0.075, 0.025, 0.105);
-      mask.scale.set(1.15, 0.75, 0.7);
-      this.head.add(mask);
-
-      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eye);
-      eyeball.position.set(side * 0.07, 0.035, 0.158);
-      this.head.add(eyeball);
-
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.1, 8), fur);
-      ear.position.set(side * 0.115, 0.15, -0.02);
-      ear.rotation.z = -side * 0.35;
-      this.head.add(ear);
-      const earTip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 8), light);
-      earTip.position.set(side * 0.115, 0.155, 0.005);
-      earTip.rotation.z = -side * 0.35;
-      this.head.add(earTip);
+      add(this.head, block(0.2, 0.12, 0.05, dark, 0.3), side * 0.125, 0.02, 0.16);
+      add(this.head, block(0.055, 0.055, 0.03, eye, 0.3), side * 0.105, 0.025, 0.183);
+      add(this.head, block(0.13, 0.13, 0.07, fur), side * 0.155, 0.215, -0.04);
+      add(this.head, block(0.07, 0.075, 0.03, pink, 0.3), side * 0.155, 0.21, -0.008);
     }
 
-    // Legs: pivot at the hip, paw at the ground.
+    // Legs: stubby blocks that pivot at the hip, paw at the ground.
     for (const [x, z] of [
-      [-0.12, 0.2],
-      [0.12, 0.2],
-      [-0.12, -0.2],
-      [0.12, -0.2],
+      [-0.125, 0.2],
+      [0.125, 0.2],
+      [-0.125, -0.2],
+      [0.125, -0.2],
     ]) {
       const hip = new THREE.Group();
       hip.position.set(x, -0.08, z);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.16, 8), dark);
-      leg.position.y = -0.08;
-      hip.add(leg);
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), dark);
-      paw.position.set(0, -0.155, 0.02);
-      paw.scale.set(1, 0.5, 1.3);
-      hip.add(paw);
+      add(hip, block(0.12, 0.2, 0.12, dark), 0, -0.08, 0);
+      add(hip, block(0.13, 0.06, 0.16, dark, 0.35), 0, -0.15, 0.02);
       this.root.add(hip);
       this.legs.push(hip);
     }
 
-    // Tail: a chain of striped segments, each parented to the last.
+    // Tail: a chain of striped blocks, each parented to the last.
     let parent: THREE.Object3D = this.root;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 6; i++) {
       const seg = new THREE.Group();
-      seg.position.set(0, i === 0 ? 0.06 : 0, i === 0 ? -0.36 : -0.085);
-      const r = 0.095 - i * 0.008;
-      const ring = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), i % 2 === 0 ? fur : dark);
-      ring.scale.set(1, 1, 0.75);
-      seg.add(ring);
+      seg.position.set(0, i === 0 ? 0.06 : 0, i === 0 ? -0.33 : -0.1);
+      const size = i === 5 ? 0.13 : 0.19 - i * 0.008;
+      add(seg, block(size, size, 0.105, i % 2 === 0 ? fur : dark, 0.22), 0, 0, 0);
       parent.add(seg);
       this.tail.push(seg);
       parent = seg;

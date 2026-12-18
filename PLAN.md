@@ -183,6 +183,7 @@ the garbage truck, neighbouring houses, trees, street lamps, barriers, cones,
 kitchen units, chairs, the dog and the homeowner (both animated). The
 raccoon, bins, bags, the raccoon's own house, fridge, shed, dumpster, fence
 and kennel are still built in code, because no matching CC0 model was found.
+The raccoon was rebuilt from bevelled blocks so it matches the blocky models.
 
 ### Later, maybe
 Wearable hats, a second level (campground, restaurant alley), photo mode,
