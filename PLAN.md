@@ -176,6 +176,11 @@ Real models, sound effects and music, touch controls for phones, settings
 pass.
 **Done when:** it is ready to share publicly.
 
+Done: synthesised sound effects and music, touch controls, settings, 24
+rap-sheet goals, a compact rap-sheet panel, loading state, graphics quality
+levels. Not done: real models. Everything is still built from simple shapes
+in code; swapping in CC0 models is the remaining item.
+
 ### Later, maybe
 Wearable hats, a second level (campground, restaurant alley), photo mode,
 shareable score cards, multiplayer raccoon gangs.

@@ -25,6 +25,15 @@ export const GOALS: Goal[] = [
   { id: 'roadkill', title: 'Did Not Look Both Ways', description: 'Get hit by the garbage truck' },
   { id: 'hitchhiker', title: 'Hitchhiker', description: 'Ride the garbage truck' },
   { id: 'night-shift', title: 'Clocked Out', description: 'See a Night Shift through to sunrise' },
+  { id: 'cake', title: 'Many Happy Returns', description: 'Eat the birthday cake' },
+  { id: 'fridge', title: 'Midnight Snack', description: 'Open the fridge' },
+  { id: 'cord', title: 'Snap!', description: 'Bite through a bungee cord' },
+  { id: 'shed', title: 'Shed Head', description: 'Break into the shed' },
+  { id: 'dog-treat', title: 'Good Dog', description: 'Distract the dog with food' },
+  { id: 'glutton', title: 'Bottomless', description: 'Eat 25 pieces of trash in one go', target: 25 },
+  { id: 'roadworks', title: 'Roadworks', description: 'Knock about all 4 traffic cones', target: 4 },
+  { id: 'menace', title: 'Menace', description: 'Score 5,000 in a Night Shift' },
+  { id: 'nothing-left', title: 'Beat the Truck', description: 'Leave nothing standing for the truck' },
 ];
 
 const GOAL_BONUS = 150;
@@ -73,7 +82,14 @@ export class RapSheet {
   }
 
   private onScore(e: ScoreEvent) {
-    if (e.kind === 'eat') this.advance('first-bite');
+    if (e.kind === 'eat') {
+      this.advance('first-bite');
+      this.advance('glutton');
+      if (e.label.includes('birthday cake')) this.advance('cake');
+    }
+    if (e.label === 'Opened the fridge') this.advance('fridge');
+    if (e.label === 'Snapped bungee cord') this.advance('cord');
+    if (e.label === 'Shoved traffic cone') this.advance('roadworks');
     if (e.kind === 'topple') this.advance('timber');
     if (e.kind === 'burst') this.advance('rip-and-tear');
     if (e.kind === 'stuffed') this.advance('stuffed');

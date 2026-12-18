@@ -12,6 +12,8 @@ export class FollowCamera {
   yaw = 0;
   pitch = 0.4;
   distance = 4.5;
+  /** Look speed multiplier, from the settings. */
+  sensitivity = 1;
   private target = new THREE.Vector3();
   private offset = new THREE.Vector3();
   private initialised = false;
@@ -23,12 +25,11 @@ export class FollowCamera {
   ) {
     canvas.addEventListener('click', () => {
       // Unsupported or denied pointer lock just means no mouse look.
-      void Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+      void Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
     });
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== canvas) return;
-      this.yaw -= e.movementX * SENSITIVITY;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * SENSITIVITY, MIN_PITCH, MAX_PITCH);
+      this.look(e.movementX, e.movementY);
     });
     canvas.addEventListener(
       'wheel',
@@ -38,6 +39,13 @@ export class FollowCamera {
       },
       { passive: false },
     );
+  }
+
+  /** Turn the camera by a mouse or finger movement, in pixels. */
+  look(dx: number, dy: number) {
+    const k = SENSITIVITY * this.sensitivity;
+    this.yaw -= dx * k;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k, MIN_PITCH, MAX_PITCH);
   }
 
   update(dt: number, subject: THREE.Vector3) {

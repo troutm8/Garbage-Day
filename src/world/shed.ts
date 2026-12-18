@@ -82,6 +82,7 @@ export function buildShed(props: Props): Zone {
 
   return {
     label: 'Raided the shed',
+    goal: 'shed',
     points: 50,
     min: [S.x0 + S.t, 0, S.z0 + S.t + 0.15],
     max: [S.x1 - S.t, S.h, S.z1 - S.t],

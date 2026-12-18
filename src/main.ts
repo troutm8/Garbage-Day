@@ -5,6 +5,7 @@ import { FollowCamera } from './raccoon/camera';
 import { Raccoon, type RaccoonState } from './raccoon/controller';
 import { Interaction } from './raccoon/interact';
 import { Trouble } from './npc/trouble';
+import { GameAudio } from './systems/audio';
 import { Belly } from './systems/belly';
 import { NIGHT_LENGTH, NightClock, TRUCK_LEAD } from './systems/clock';
 import { Noise } from './systems/noise';
@@ -12,7 +13,9 @@ import { MessTracker } from './systems/mess';
 import { GOALS, RapSheet } from './systems/rapsheet';
 import { clearSave, loadSave, writeSave } from './systems/save';
 import { Score, type ScoreKind } from './systems/score';
+import { type Quality, loadSettings, saveSettings } from './systems/settings';
 import { Hud } from './ui/hud';
+import { TouchControls, isTouchDevice } from './ui/touch';
 import { Props } from './world/props';
 import { Sky } from './world/sky';
 import { STREET, buildStreet } from './world/street';
@@ -41,6 +44,27 @@ const mess = new MessTracker(props, score);
 const rapSheet = new RapSheet(score, save.goals);
 const noise = new Noise();
 score.onEvent((e) => noise.heard(e.kind));
+
+// --- Sound -----------------------------------------------------------------
+const touch = isTouchDevice();
+const settings = loadSettings(touch ? 'medium' : 'high');
+const audio = new GameAudio();
+const SOUNDS: Partial<Record<ScoreKind, () => void>> = {
+  eat: () => audio.chomp(),
+  topple: () => audio.clang(),
+  shove: () => audio.thud(),
+  burst: () => audio.rip(),
+  scatter: () => audio.tick(),
+  breakin: () => audio.bonus(),
+  stuffed: () => audio.burp(),
+  goal: () => audio.jingle(),
+};
+let lastMultiplier = 1;
+score.onEvent((e) => {
+  SOUNDS[e.kind]?.();
+  if (e.multiplier > lastMultiplier) audio.combo(e.multiplier);
+  lastMultiplier = e.multiplier;
+});
 // What happened tonight, for the results screen.
 const tally: Partial<Record<ScoreKind, number>> = {};
 score.onEvent((e) => {
@@ -85,6 +109,7 @@ const follow = new FollowCamera(camera, world, renderer.domElement);
 const truck = new Truck(props, {
   onHit: (speed, side) => {
     raccoon.knock({ x: speed * 1.4, y: 8, z: side * 5.5 });
+    audio.honk();
     score.bonus('trouble', 'Hit by the garbage truck', 75);
     rapSheet.advance('roadkill');
   },
@@ -92,14 +117,26 @@ const truck = new Truck(props, {
 });
 
 const trouble = new Trouble(props, raccoon, noise, yard.kitchen, {
-  warn: (title, subtitle) => hud.toast(title, subtitle),
-  score: (label, points) => score.bonus('trouble', label, points),
+  warn: (title, subtitle) => {
+    hud.toast(title, subtitle);
+    if (title === 'Woof!') audio.bark();
+    else audio.hey();
+  },
+  score: (label, points) => {
+    score.bonus('trouble', label, points);
+    if (label.includes('dog')) audio.bark();
+    else if (label.includes('Swept')) audio.whoosh();
+    else {
+      audio.thud();
+      audio.hey();
+    }
+  },
   goal: (id) => rapSheet.advance(id),
 });
 
 // --- HUD -------------------------------------------------------------------
 const HINTS: Record<RaccoonState, string> = {
-  run: 'WASD move · Shift sprint · Space jump · E / left mouse grab · F / right mouse chomp · Q flop',
+  run: 'WASD move · Shift sprint · Space jump · E / left mouse grab · F / right mouse chomp · Q flop · Tab rap sheet',
   flop: 'WASD wriggle · Q or Space get up',
   recover: 'WASD wriggle · Q or Space get up',
 };
@@ -120,17 +157,36 @@ const game = {
     modes.hidden = true;
     resume.hidden = false;
     bestNight.hidden = true;
+    audio.unlock();
     if (mode === 'night') hud.toast('Night Shift', `The truck comes at ${clock.truckLabel}. Make a mess.`);
   },
   finish() {
     if (game.state === 'over') return;
     game.state = 'over';
     rapSheet.advance('night-shift');
+    if (score.total >= 5000) rapSheet.advance('menace');
+    if (truck.state === 'gone' && truck.collected === 0) rapSheet.advance('nothing-left');
+    audio.sunrise();
+    audio.setTruck(null, false, 0);
     const best = score.total > save.bestNight;
     save.bestNight = Math.max(save.bestNight, score.total);
     persist();
+    el('toast').style.display = 'none';
     showResults(best);
     if (document.pointerLockElement) document.exitPointerLock();
+  },
+  pause() {
+    if (game.state !== 'playing') return;
+    game.state = 'paused';
+    startScreen.hidden = false;
+    audio.setPaused(true);
+    if (document.pointerLockElement) document.exitPointerLock();
+  },
+  resume() {
+    if (game.state !== 'paused') return;
+    game.state = 'playing';
+    startScreen.hidden = true;
+    audio.setPaused(false);
   },
 };
 
@@ -141,18 +197,72 @@ const resume = el('resume');
 const bestNight = el('best-night');
 if (save.bestNight > 0) bestNight.textContent = `Best night: ${save.bestNight.toLocaleString()}`;
 
-const lock = () => void Promise.resolve(renderer.domElement.requestPointerLock()).catch(() => {});
+const lock = () => {
+  if (!touch) void Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
+};
 el('mode-night').addEventListener('click', () => (game.start('night'), lock()));
 el('mode-free').addEventListener('click', () => (game.start('free'), lock()));
-startScreen.addEventListener('click', () => {
-  if (game.state === 'paused') lock();
-});
+resume.addEventListener('click', () => (game.resume(), lock()));
 document.addEventListener('pointerlockchange', () => {
-  const locked = document.pointerLockElement === renderer.domElement;
-  if (game.state === 'playing' && !locked) game.state = 'paused';
-  else if (game.state === 'paused' && locked) game.state = 'playing';
-  if (game.state !== 'title') startScreen.hidden = game.state !== 'paused';
+  // Esc releases the mouse, which is how a desktop player pauses.
+  if (document.pointerLockElement !== renderer.domElement) game.pause();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) game.pause();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Tab') {
+    e.preventDefault();
+    hud.toggleGoals();
+  }
+  // For when the mouse could not be captured, so Esc has nothing to release.
+  if (e.code === 'KeyP' && !document.pointerLockElement) {
+    if (game.state === 'playing') game.pause();
+    else game.resume();
+  }
+});
+el('rap').addEventListener('click', () => hud.toggleGoals());
+
+// --- Settings ---------------------------------------------------------------
+const QUALITY: Record<Quality, { pixels: number; shadows: number }> = {
+  low: { pixels: 1, shadows: 0 },
+  medium: { pixels: 1.5, shadows: 1024 },
+  high: { pixels: 2, shadows: 2048 },
+};
+function applySettings() {
+  audio.setVolume(settings.volume, settings.music);
+  follow.sensitivity = settings.sensitivity;
+  const q = QUALITY[settings.quality];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixels));
+  sky.setShadows(q.shadows);
+}
+const sliders: [string, 'volume' | 'music' | 'sensitivity'][] = [
+  ['set-volume', 'volume'],
+  ['set-music', 'music'],
+  ['set-sensitivity', 'sensitivity'],
+];
+for (const [id, key] of sliders) {
+  const slider = el(id) as HTMLInputElement;
+  slider.value = String(settings[key]);
+  slider.addEventListener('input', () => {
+    settings[key] = Number(slider.value);
+    applySettings();
+    saveSettings(settings);
+  });
+}
+const qualitySelect = el('set-quality') as HTMLSelectElement;
+qualitySelect.value = settings.quality;
+qualitySelect.addEventListener('change', () => {
+  settings.quality = qualitySelect.value as Quality;
+  applySettings();
+  saveSettings(settings);
+});
+applySettings();
+
+if (touch) new TouchControls(input, follow, renderer.domElement, () => game.pause());
+el('loading').remove();
+modes.hidden = false;
+
 el('reset').addEventListener('click', (e) => {
   e.stopPropagation();
   if (!confirm('Wipe your rap sheet and best scores?')) return;
@@ -198,6 +308,7 @@ function showResults(newBest: boolean) {
 }
 
 let warnedDawn = false;
+let wasGrounded = true;
 
 // --- Game loop: fixed-step physics, render every frame ------------------------
 let last = performance.now();
@@ -219,6 +330,8 @@ renderer.setAnimationLoop((now) => {
     truck.fixedUpdate(FIXED_STEP, raccoon.position, raccoon.grounded);
     world.step();
     truck.capture();
+    if (wasGrounded && !raccoon.grounded && raccoon.state === 'run' && raccoon.body.linvel().y > 3) audio.jump();
+    wasGrounded = raccoon.grounded;
     clock.update(FIXED_STEP);
     if (clock.running) {
       if (!warnedDawn && clock.secondsLeft < TRUCK_LEAD + 60) {
@@ -264,6 +377,11 @@ renderer.setAnimationLoop((now) => {
   sky.setDawn(clock.dawn);
   sky.follow(raccoon.model.root.position);
   street.setLamps(clock.dawn < 0.7);
+  const tp = truck.position;
+  const rp = raccoon.model.root.position;
+  audio.setTruck(truck.isOut ? Math.hypot(tp.x - rp.x, tp.z - rp.z) : null, truck.state === 'loading', dt);
+  audio.setMood(trouble.homeowner.isOut, 1 - clock.dawn);
+  audio.update();
 
   raccoon.model.update(dt, {
     speed: raccoon.speed,
@@ -275,7 +393,7 @@ renderer.setAnimationLoop((now) => {
   follow.update(dt, raccoon.model.root.position);
 
   hud.setHint(HINTS[raccoon.state]);
-  hud.setPrompt(interaction.prompt);
+  hud.setPrompt(touch ? interaction.prompt.replace('E — ', 'Grab — ').replace('F — ', 'Chomp — ') : interaction.prompt);
   hud.setScore(score.total, game.mode === 'night' ? save.bestNight : Math.max(save.best, score.total));
   if (game.mode === 'night' && game.state !== 'title') {
     const left = Math.ceil(clock.secondsLeft);
@@ -294,5 +412,5 @@ renderer.setAnimationLoop((now) => {
 
 if (import.meta.env.DEV) {
   // Handy in the browser console and for automated checks.
-  Object.assign(window, { __gd: { raccoon, follow, world, props, interaction, score, belly, rapSheet, noise, trouble, game, clock, truck, sky, NIGHT_LENGTH } });
+  Object.assign(window, { __gd: { raccoon, follow, world, props, interaction, score, belly, rapSheet, noise, trouble, game, clock, truck, sky, NIGHT_LENGTH, audio, settings, hud } });
 }

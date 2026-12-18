@@ -27,6 +27,17 @@ export class Input {
     window.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Hold a key down from an on-screen control. */
+  press(code: string) {
+    if (this.down.has(code)) return;
+    this.down.add(code);
+    this.pressed.add(code);
+  }
+
+  release(code: string) {
+    this.down.delete(code);
+  }
+
   isDown(...codes: string[]): boolean {
     return codes.some((c) => this.down.has(c));
   }

@@ -18,6 +18,8 @@ export class Hud {
   private clockNote = el('clock-note');
   private feedBox = el('feed');
   private goals = el('goals');
+  private goalsTitle = el('goals-title');
+  private goalsMore = el('goals-more');
   private toastBox = el('toast');
   private prompt = el('prompt');
   private hint = el('hint');
@@ -100,11 +102,21 @@ export class Hud {
     this.toastBox.classList.add('show');
   }
 
+  /** Show every goal, or just the next few still to do. */
+  goalsExpanded = false;
+
+  toggleGoals() {
+    this.goalsExpanded = !this.goalsExpanded;
+  }
+
   setGoals(goals: { goal: Goal; done: boolean; progress: number }[]) {
-    const key = goals.map((g) => `${g.goal.id}:${g.done ? 'x' : g.progress}`).join(',');
+    const key = `${this.goalsExpanded}|` + goals.map((g) => `${g.goal.id}:${g.done ? 'x' : g.progress}`).join(',');
     if (!this.changed('goals', key)) return;
+    const done = goals.filter((g) => g.done).length;
+    this.goalsTitle.textContent = `Rap sheet ${done}/${goals.length}`;
     this.goals.innerHTML = '';
-    for (const { goal, done, progress } of goals) {
+    const shown = this.goalsExpanded ? goals : goals.filter((g) => !g.done).slice(0, 5);
+    for (const { goal, done, progress } of shown) {
       const li = document.createElement('li');
       if (done) li.className = 'done';
       const target = goal.target ?? 1;
@@ -113,6 +125,7 @@ export class Hud {
       li.title = goal.title;
       this.goals.append(li);
     }
+    this.goalsMore.textContent = this.goalsExpanded ? 'Show less' : 'Show all';
   }
 
   setPrompt(text: string) {

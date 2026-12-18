@@ -112,7 +112,10 @@ export class Trouble {
     this.dog.fixedUpdate(dt, {
       target,
       findFood: (x, z, range) => this.findFood(x, z, range),
-      eatFood: (prop) => this.props.remove(prop),
+      eatFood: (prop) => {
+        this.props.remove(prop);
+        this.events.goal('dog-treat');
+      },
       onNip: (dx, dz) => {
         if (this.grace > 0 || away) return;
         this.grace = KNOCK_GRACE;

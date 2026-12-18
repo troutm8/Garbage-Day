@@ -117,6 +117,17 @@ export class Sky {
     this.sunDisc.position.set(190, -30 + d * 52, -40);
   }
 
+  /** Shadow map size in pixels, or 0 for no shadows at all. */
+  setShadows(size: number) {
+    const sun = this.sun;
+    sun.castShadow = size > 0;
+    if (size > 0 && sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+  }
+
   /** Keep the shadows centred on the action. */
   follow(focus: THREE.Vector3) {
     // Move in whole steps so shadow edges do not crawl as the raccoon walks.

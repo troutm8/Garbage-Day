@@ -5,8 +5,9 @@ garbage day. Break into things, eat trash, make a mess.
 
 **Play it:** https://troutm8.github.io/Garbage-Day/
 
-See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M6 —
-the street and the truck**. A gate in the fence leads out to the street, where
+See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M7 —
+polish**: sound and music, settings, touch controls for phones and tablets,
+and a 24-goal rap sheet. A gate in the fence leads out to the street, where
 the neighbours have put their bins out for collection. Pick a mode on the
 title screen:
 
@@ -28,6 +29,16 @@ title screen:
 | Wriggle while limp | WASD |
 | Look around | Mouse (click the game first) |
 | Zoom | Mouse wheel |
+| Show the whole rap sheet | Tab, or click it |
+| Pause | Esc (P if the mouse was not captured) |
+
+On a phone or tablet the game shows a thumbstick on the left (push it all the
+way to sprint), Jump, Grab, Chomp and Flop buttons on the right, and dragging
+anywhere else looks around. It plays best held sideways.
+
+Volume, music volume, look speed and graphics quality are on the title and
+pause screen and are remembered. All the sound is synthesised in the browser,
+so there are no audio files to download.
 
 Sprinting into a bin topples it; walking into it only pushes it. Grabbing a
 bin by the rim and backing away pulls it over. Small things are carried in the
@@ -51,7 +62,7 @@ landing.
   calm down. Sprint into them to bowl them over.
 - **The truck** — it does not brake for raccoons. Getting hit scores, and so
   does hitching a ride on the back.
-- **Rap sheet** — fifteen goals, each worth a bonus. Completed goals and your best
+- **Rap sheet** — twenty-four goals, each worth a bonus. Completed goals and your best
   scores are saved in the browser; "Reset progress" on the pause screen wipes
   them.
 
