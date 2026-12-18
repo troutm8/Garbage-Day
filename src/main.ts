@@ -3,27 +3,35 @@ import { BodySync, FIXED_STEP, createWorld } from './engine/physics';
 import { createStage } from './engine/stage';
 import { FollowCamera } from './raccoon/camera';
 import { Raccoon, type RaccoonState } from './raccoon/controller';
+import { Interaction } from './raccoon/interact';
+import { Props } from './world/props';
 import { buildYard } from './world/yard';
 
 const world = await createWorld();
 const { renderer, scene, camera } = createStage();
 const input = new Input();
 
-const yard = buildYard(scene, world);
+const props = new Props(scene, world);
+const yard = buildYard(props);
 const raccoon = new Raccoon(world, yard.spawn, Math.PI);
 scene.add(raccoon.model.root);
-const synced = [...yard.synced, new BodySync(raccoon.body, raccoon.model.root)];
+const raccoonSync = new BodySync(raccoon.body, raccoon.model.root);
+const interaction = new Interaction(world, raccoon, props, scene, FIXED_STEP);
 
 const follow = new FollowCamera(camera, world, renderer.domElement);
 
 // --- HUD -------------------------------------------------------------------
 const hint = document.getElementById('hint')!;
 const HINTS: Record<RaccoonState, string> = {
-  run: 'WASD move · Shift sprint · Space jump · Q flop · mouse look',
+  run: 'WASD move · Shift sprint · Space jump · E / left mouse grab · F / right mouse chomp · Q flop',
   flop: 'WASD wriggle · Q or Space get up',
   recover: 'WASD wriggle · Q or Space get up',
 };
 let shownState: RaccoonState | null = null;
+const prompt = document.getElementById('prompt')!;
+const eaten = document.getElementById('eaten')!;
+let shownPrompt = '';
+let shownEaten = 0;
 
 const start = document.getElementById('start')!;
 document.addEventListener('pointerlockchange', () => {
@@ -44,14 +52,18 @@ renderer.setAnimationLoop((now) => {
 
   while (accumulator >= FIXED_STEP) {
     raccoon.fixedUpdate(input, follow.yaw);
+    interaction.fixedUpdate(input);
     world.step();
-    for (const s of synced) s.capture();
+    props.capture();
+    raccoonSync.capture();
     input.endStep();
     accumulator -= FIXED_STEP;
   }
 
   const alpha = accumulator / FIXED_STEP;
-  for (const s of synced) s.apply(alpha);
+  props.apply(alpha);
+  raccoonSync.apply(alpha);
+  interaction.frameUpdate();
 
   raccoon.model.update(dt, {
     speed: raccoon.speed,
@@ -66,10 +78,19 @@ renderer.setAnimationLoop((now) => {
     hint.textContent = HINTS[shownState];
   }
 
+  if (interaction.prompt !== shownPrompt) {
+    shownPrompt = interaction.prompt;
+    prompt.textContent = shownPrompt;
+  }
+  if (interaction.eaten !== shownEaten) {
+    shownEaten = interaction.eaten;
+    eaten.textContent = `Trash eaten: ${shownEaten}`;
+  }
+
   renderer.render(scene, camera);
 });
 
 if (import.meta.env.DEV) {
   // Handy in the browser console and for automated checks.
-  Object.assign(window, { __gd: { raccoon, follow, world } });
+  Object.assign(window, { __gd: { raccoon, follow, world, props, interaction } });
 }

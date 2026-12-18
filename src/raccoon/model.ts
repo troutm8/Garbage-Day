@@ -26,6 +26,7 @@ export class RaccoonModel {
   private stride = 0;
   private time = 0;
   private flopBlend = 0;
+  private chompTime = 0;
 
   constructor() {
     const fur = new THREE.MeshStandardMaterial({ color: FUR, roughness: 0.9 });
@@ -119,6 +120,11 @@ export class RaccoonModel {
     });
   }
 
+  /** Play the bite animation. */
+  chomp() {
+    this.chompTime = 0.22;
+  }
+
   update(dt: number, pose: PoseInput) {
     this.time += dt;
     this.stride += pose.speed * dt * 4.2;
@@ -142,7 +148,10 @@ export class RaccoonModel {
 
     // Body bob and head.
     this.body.position.y = Math.abs(Math.sin(this.stride)) * 0.025 * gait * (1 - flop);
-    this.head.rotation.x = -pose.vy * 0.03 * air * (1 - flop);
+    this.chompTime = Math.max(0, this.chompTime - dt);
+    const bite = Math.sin((this.chompTime / 0.22) * Math.PI);
+    this.head.rotation.x = -pose.vy * 0.03 * air * (1 - flop) + bite * 0.55;
+    this.head.position.z = 0.4 + bite * 0.1;
     this.head.rotation.z = Math.sin(this.time * 7) * 0.25 * flop;
 
     // Tail: gentle wag, lifts when airborne, flails when limp.

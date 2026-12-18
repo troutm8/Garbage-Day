@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BodySync } from '../engine/physics';
+import { spawnBag, spawnMetalCan, spawnRecyclingCrate, spawnWheelieBin } from './containers';
+import type { Props } from './props';
+import { spawnTrash } from './trash';
 
 /** Half-width of the fenced lawn. */
 export const YARD_HALF = 14;
 
 export interface Yard {
-  /** Dynamic props whose meshes follow physics bodies. */
-  synced: BodySync[];
   spawn: THREE.Vector3;
 }
 
-/** The M1 test yard: lawn, fence, house, a shed to climb and things to bump. */
-export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
-  const synced: BodySync[] = [];
+/** The backyard: lawn, fence, house, a shed to climb, and bins full of trash. */
+export function buildYard(props: Props): Yard {
+  const { scene, world } = props;
 
   const mat = (color: number, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
 
@@ -34,21 +34,12 @@ export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
     return mesh;
   }
 
-  function dynamicProp(mesh: THREE.Mesh, collider: RAPIER.ColliderDesc, pos: [number, number, number]) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...pos));
-    world.createCollider(collider, body);
-    synced.push(new BodySync(body, mesh));
-  }
-
   // --- Ground ---------------------------------------------------------------
   const lawn = new THREE.Mesh(new THREE.BoxGeometry(200, 1, 200), mat(0x2f5d34, 1));
   lawn.position.y = -0.5;
   lawn.receiveShadow = true;
   scene.add(lawn);
-  world.createCollider(RAPIER.ColliderDesc.cuboid(100, 0.5, 100).setTranslation(0, -0.5, 0));
+  world.createCollider(RAPIER.ColliderDesc.cuboid(100, 0.5, 100).setTranslation(0, -0.5, 0).setFriction(1));
 
   // --- Fence ------------------------------------------------------------------
   const PLANK = 0.3;
@@ -148,10 +139,11 @@ export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
   const crateGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
   const crateColors = [0xb8894f, 0xa77a43, 0xc49a5d];
   const crate = (x: number, y: number, z: number, i: number) =>
-    dynamicProp(
+    props.add(
       new THREE.Mesh(crateGeo, mat(crateColors[i % crateColors.length])),
-      RAPIER.ColliderDesc.cuboid(0.25, 0.25, 0.25).setDensity(12).setFriction(0.7),
-      [x, y, z],
+      RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z),
+      [RAPIER.ColliderDesc.cuboid(0.25, 0.25, 0.25).setDensity(12).setFriction(0.7)],
+      { label: 'crate', radius: 0.3 },
     );
 
   // A pyramid begging to be knocked over.
@@ -162,8 +154,6 @@ export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
     }
   }
   for (const [x, z] of [
-    [3, 4],
-    [4.2, -2],
     [-8, -3],
     [1, 10],
   ]) {
@@ -172,16 +162,33 @@ export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
 
   const ballGeo = new THREE.SphereGeometry(0.35, 20, 14);
   for (const [x, z, color] of [
-    [2, 1, 0xe0563f],
-    [-2.5, 6, 0x4f8fe0],
-    [6, -4, 0xe0c43f],
+    [-2.5, 7, 0x4f8fe0],
+    [9, -3, 0xe0c43f],
   ]) {
-    dynamicProp(
+    props.add(
       new THREE.Mesh(ballGeo, mat(color, 0.5)),
-      RAPIER.ColliderDesc.ball(0.35).setDensity(2).setRestitution(0.85).setFriction(0.6),
-      [x, 0.35, z],
+      RAPIER.RigidBodyDesc.dynamic().setTranslation(x, 0.35, z),
+      [RAPIER.ColliderDesc.ball(0.35).setDensity(2).setRestitution(0.85).setFriction(0.6)],
+      { label: 'ball', radius: 0.35 },
     );
   }
+
+  // --- Garbage --------------------------------------------------------------------
+  // The bins live along the side of the house, out by the back door.
+  spawnMetalCan(props, 4.4, -7.4, ['can', 'apple', 'paper', 'banana', 'bottle', 'pizza', 'carton', 'fish', 'can', 'donut'], false);
+  spawnMetalCan(props, 5.4, -7.6, ['drumstick', 'can', 'pizza', 'paper', 'apple', 'bottle', 'donut', 'banana', 'fish', 'carton'], true);
+  spawnWheelieBin(props, 6.6, -7.5, 0, ['pizzaBox', 'pizza', 'can', 'drumstick', 'carton', 'banana', 'paper', 'donut', 'apple', 'fish', 'bottle', 'pizza']);
+  spawnRecyclingCrate(props, 0.2, -7.3, 0.2, ['bottle', 'can', 'can', 'bottle', 'can', 'bottle']);
+
+  spawnBag(props, 3.5, 0.3, -6.9, ['banana', 'can', 'paper', 'fish', 'apple', 'carton', 'pizza']);
+  spawnBag(props, 7.6, 0.3, -7.1, ['donut', 'paper', 'bottle', 'drumstick', 'can', 'apple', 'paper', 'banana']);
+  spawnBag(props, 7.9, 0.3, -6.4, ['pizza', 'can', 'can', 'fish', 'carton', 'donut']);
+  spawnBag(props, 2, 0.3, 1, ['apple', 'drumstick', 'paper', 'can', 'banana', 'pizza', 'bottle']);
+
+  // A few loose scraps so there is something to eat straight away.
+  spawnTrash(props, 'pizza', { x: 0.6, y: 0.1, z: 3 });
+  spawnTrash(props, 'can', { x: -1, y: 0.1, z: 2.5 });
+  spawnTrash(props, 'donut', { x: 3, y: 0.1, z: -3 });
 
   // --- Sky ----------------------------------------------------------------------
   const starPos = new Float32Array(600 * 3);
@@ -208,5 +215,5 @@ export function buildYard(scene: THREE.Scene, world: RAPIER.World): Yard {
   moon.position.set(-90, 130, 60);
   scene.add(moon);
 
-  return { synced, spawn: new THREE.Vector3(0, 0.6, 5) };
+  return { spawn: new THREE.Vector3(0, 0.6, 5) };
 }

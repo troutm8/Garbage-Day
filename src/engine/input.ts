@@ -1,6 +1,10 @@
 const BLOCK_DEFAULT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
-/** Keyboard state, with per-physics-step "just pressed" edges. */
+/**
+ * Keyboard and mouse-button state, with per-physics-step "just pressed" edges.
+ * Mouse buttons appear as the codes Mouse0 (left) and Mouse2 (right), and only
+ * count while the pointer is locked, so the click that starts play is ignored.
+ */
 export class Input {
   private down = new Set<string>();
   private pressed = new Set<string>();
@@ -14,6 +18,13 @@ export class Input {
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
     window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('mousedown', (e) => {
+      if (!document.pointerLockElement) return;
+      this.down.add(`Mouse${e.button}`);
+      this.pressed.add(`Mouse${e.button}`);
+    });
+    window.addEventListener('mouseup', (e) => this.down.delete(`Mouse${e.button}`));
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   isDown(...codes: string[]): boolean {

@@ -75,6 +75,11 @@ export class Raccoon {
     return this.body.translation();
   }
 
+  /** Direction the raccoon faces, as a yaw angle (0 = +Z). */
+  get heading() {
+    return this.yaw;
+  }
+
   /** Horizontal speed, for animation. */
   get speed() {
     const v = this.body.linvel();
