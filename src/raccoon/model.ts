@@ -33,6 +33,7 @@ export class RaccoonModel {
   private head = new THREE.Group();
   private legs: THREE.Group[] = [];
   private tail: THREE.Group[] = [];
+  private hat: THREE.Group[] = [];
   private stride = 0;
   private time = 0;
   private flopBlend = 0;
@@ -75,6 +76,25 @@ export class RaccoonModel {
       add(this.head, block(0.13, 0.13, 0.07, fur), side * 0.155, 0.215, -0.04);
       add(this.head, block(0.07, 0.075, 0.03, pink, 0.3), side * 0.155, 0.21, -0.008);
     }
+
+    // A Santa hat: fur trim, then a floppy red cone that droops to one side.
+    const red = flat(0xc8242b);
+    const trim = flat(0xf6f4ee);
+    const hat = new THREE.Group();
+    hat.position.set(0, 0.185, 0.02);
+    hat.rotation.set(-0.12, 0, -0.1);
+    this.head.add(hat);
+    add(hat, block(0.31, 0.08, 0.3, trim, 0.4), 0, 0.03, 0);
+    let top: THREE.Object3D = hat;
+    [0.25, 0.2, 0.15, 0.1].forEach((size, i) => {
+      const seg = new THREE.Group();
+      seg.position.y = i === 0 ? 0.06 : 0.085;
+      add(seg, block(size, 0.11, size, red, 0.3), 0, 0.045, 0);
+      top.add(seg);
+      this.hat.push(seg);
+      top = seg;
+    });
+    add(top, block(0.1, 0.1, 0.1, trim, 0.45), 0, 0.13, 0);
 
     // Legs: stubby blocks that pivot at the hip, paw at the ground.
     for (const [x, z] of [
@@ -144,6 +164,14 @@ export class RaccoonModel {
     this.head.rotation.x = -pose.vy * 0.03 * air * (1 - flop) + bite * 0.55;
     this.head.position.z = 0.4 + bite * 0.1;
     this.head.rotation.z = Math.sin(this.time * 7) * 0.25 * flop;
+
+    // The hat droops sideways, bounces with the run and trails behind in the air.
+    this.hat.forEach((seg, i) => {
+      if (i === 0) return;
+      const bounce = Math.sin(this.stride * 2 - i * 0.7) * 0.1 * gait;
+      seg.rotation.z = -0.42 + bounce + Math.sin(this.time * 8 + i) * 0.2 * flop;
+      seg.rotation.x = -0.25 * gait - air * 0.3;
+    });
 
     // Tail: gentle wag, lifts when airborne, flails when limp.
     this.tail.forEach((seg, i) => {

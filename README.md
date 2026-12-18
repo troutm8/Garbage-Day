@@ -87,3 +87,9 @@ Settings → Pages, set **Source** to **GitHub Actions**.
 furniture, kitchen units, dog and homeowner are from [Kenney](https://kenney.nl)'s
 CC0 packs — see `public/models/LICENSE.md`. Everything else, including the
 raccoon and all the sound, is made in code.
+
+## Christmas
+
+The Santa hat lives in `src/raccoon/model.ts`; every other decoration is in
+`src/world/christmas.ts`. To take the decorations down after the holidays,
+remove the `buildChristmas` call in `src/main.ts`.
