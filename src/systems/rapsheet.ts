@@ -20,6 +20,11 @@ export const GOALS: Goal[] = [
   { id: 'dumpster', title: 'Dumpster Diver', description: 'Climb into the dumpster' },
   { id: 'swept', title: 'Swept Off Your Feet', description: 'Get swept by the broom' },
   { id: 'strike', title: 'Strike!', description: 'Bowl over the homeowner' },
+  { id: 'street', title: 'Hit the Street', description: 'Get out of the yard' },
+  { id: 'kerb-crawler', title: 'Kerb Crawler', description: 'Knock over 4 bins on the street', target: 4 },
+  { id: 'roadkill', title: 'Did Not Look Both Ways', description: 'Get hit by the garbage truck' },
+  { id: 'hitchhiker', title: 'Hitchhiker', description: 'Ride the garbage truck' },
+  { id: 'night-shift', title: 'Clocked Out', description: 'See a Night Shift through to sunrise' },
 ];
 
 const GOAL_BONUS = 150;

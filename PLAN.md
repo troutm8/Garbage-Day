@@ -161,9 +161,14 @@ Noise meter, porch lights, homeowner with broom, dog.
 **Done when:** being loud has funny consequences.
 
 ### M6 — The street and the truck
-Expand to a street of four or five yards plus an alley. Day/night clock,
-dawn, garbage truck, Night Shift mode, score screen, title screen.
+A street out front, reached through a gate in the fence, with the neighbours'
+bins out at the kerb. Day/night clock, dawn, garbage truck, Night Shift mode,
+score screen, title screen.
 **Done when:** a full run has a beginning, middle and end.
+
+Built as one street of kerbside bins rather than four or five explorable
+yards plus an alley; the neighbours' houses are scenery. More yards can come
+later if the street feels thin.
 
 ### M7 — Polish
 Real models, sound effects and music, touch controls for phones, settings

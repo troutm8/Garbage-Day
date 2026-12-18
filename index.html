@@ -45,6 +45,12 @@
       #goals li.done { opacity: 0.55; text-decoration: line-through; }
       #goals li.done::before { content: '☑  '; }
 
+      /* Clock: top centre */
+      #clock { left: 0; right: 0; top: 12px; text-align: center; }
+      #clock-time { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      #clock-time.urgent { color: #ffd65c; animation: pulse 1s ease-in-out infinite; }
+      #clock-note { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+
       /* Banner */
       #toast { left: 0; right: 0; top: 22%; text-align: center; opacity: 0; }
       #toast.show { animation: toast 3s ease-out forwards; }
@@ -57,17 +63,41 @@
       /* Start / pause screen */
       #start {
         position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
-        background: #0b1020cc; pointer-events: none;
+        background: #0b1020cc;
       }
-      #start[hidden] { display: none; }
+      #start[hidden], #results[hidden], #start [hidden] { display: none; }
+      #modes { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+      .mode {
+        cursor: pointer; font: inherit; color: #0b1020; background: #ffd65c; border: 0; border-radius: 12px;
+        padding: 12px 22px; min-width: 210px; text-align: center;
+      }
+      .mode b { display: block; font-size: 22px; font-weight: 800; }
+      .mode span { font-size: 13px; font-weight: 600; }
+      .mode.alt { background: #e8ecff; }
+      .mode:hover { filter: brightness(1.1); transform: translateY(-1px); }
+      #best-night { margin: 12px 0 0; font-size: 14px; font-weight: 700; opacity: 0.8; min-height: 18px; }
+
+      /* End of the night */
+      #results {
+        position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center;
+        background: #2a1c30f0; z-index: 2;
+      }
+      #results h1 { margin: 0; font-size: clamp(36px, 7vw, 72px); text-shadow: 0 3px 12px #000c; }
+      #results-rank { margin: 4px 0 0; font-size: 22px; font-weight: 800; color: #ffd65c; }
+      #results-score { font-size: clamp(54px, 10vw, 104px); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      #results-best { margin: 0 0 14px; font-size: 16px; font-weight: 700; min-height: 20px; }
+      #results table { border-collapse: collapse; font-size: 16px; text-align: left; }
+      #results td { padding: 3px 12px; }
+      #results td:last-child { text-align: right; font-weight: 800; color: #ffd65c; font-variant-numeric: tabular-nums; }
+      #results .mode { margin-top: 24px; }
       #start h1 { margin: 0; font-size: clamp(44px, 9vw, 96px); letter-spacing: 0.02em; text-shadow: 0 3px 12px #000c; }
       #start .tag { margin: 6px 0 22px; font-size: 19px; font-weight: 600; max-width: 34em; }
       #start table { border-collapse: collapse; font-size: 15px; text-align: left; }
       #start td { padding: 3px 12px; }
       #start td:first-child { text-align: right; font-weight: 800; color: #ffd65c; }
-      #start .go { margin: 24px 0 0; font-size: 22px; font-weight: 800; animation: pulse 1.6s ease-in-out infinite; }
+      #resume { margin: 24px 0 0; font-size: 22px; font-weight: 800; animation: pulse 1.6s ease-in-out infinite; }
       #reset {
-        margin-top: 26px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 13px;
+        margin-top: 26px; cursor: pointer; font: inherit; font-size: 13px;
         color: #e8ecffaa; background: none; border: 1px solid #e8ecff44; border-radius: 6px; padding: 4px 10px;
       }
       #reset:hover { color: #fff; border-color: #fff; }
@@ -101,13 +131,17 @@
       <h2>Rap sheet</h2>
       <ul id="goals"></ul>
     </div>
+    <div id="clock" class="hud">
+      <div id="clock-time"></div>
+      <div id="clock-note"></div>
+    </div>
     <div id="toast" class="hud"></div>
     <p id="prompt" class="hud"></p>
     <p id="hint" class="hud"></p>
 
     <div id="start">
       <h1>Garbage Day</h1>
-      <p class="tag">You are a raccoon. The bins are full. Knock them over, tear open the bags, eat the trash and make a mess. Too much noise wakes the dog, then the homeowner.</p>
+      <p class="tag">You are a raccoon. The bins are out for collection. Knock them over, tear open the bags, eat the trash and make a mess before the truck comes at dawn.</p>
       <table>
         <tr><td>WASD</td><td>Move</td></tr>
         <tr><td>Mouse</td><td>Look around</td></tr>
@@ -118,8 +152,21 @@
         <tr><td>Q</td><td>Flop</td></tr>
         <tr><td>Esc</td><td>Pause</td></tr>
       </table>
-      <p class="go">Click to play</p>
+      <div id="modes">
+        <button class="mode" id="mode-night" type="button"><b>Night Shift</b><span>Eight minutes until the truck comes</span></button>
+        <button class="mode alt" id="mode-free" type="button"><b>Free Roam</b><span>No clock, no truck</span></button>
+      </div>
+      <p id="best-night"></p>
+      <p id="resume" hidden>Paused. Click to carry on</p>
       <button id="reset" type="button">Reset progress</button>
+    </div>
+    <div id="results" hidden>
+      <h1>Sunrise</h1>
+      <p id="results-rank"></p>
+      <div id="results-score">0</div>
+      <p id="results-best"></p>
+      <table id="results-stats"></table>
+      <button class="mode" id="again" type="button"><b>Another night</b></button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

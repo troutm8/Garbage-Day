@@ -10,6 +10,8 @@ import { spawnTrash } from './trash';
 
 /** Half-width of the fenced lawn. */
 export const YARD_HALF = 14;
+/** The gap in the fence on the street side (z = -YARD_HALF), as an x range. */
+export const GATE = { min: 10.6, max: 13 };
 
 export interface Yard {
   spawn: THREE.Vector3;
@@ -50,23 +52,41 @@ export function buildYard(props: Props): Yard {
     const alongX = side < 2;
     const sign = side % 2 === 0 ? -1 : 1;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), alongX ? 0 : Math.PI / 2);
+    const gated = side === 0;
     for (let i = 0; i < perSide; i++) {
       const t = -YARD_HALF + PLANK / 2 + i * PLANK;
+      if (gated && t > GATE.min && t < GATE.max) continue;
       const h = 1.5 + Math.sin(i * 12.9898 + side * 78.233) * 0.06;
       p.set(alongX ? t : sign * YARD_HALF, h / 2, alongX ? sign * YARD_HALF : t);
       s.set(1, h, 1);
       planks.setMatrixAt(n++, m.compose(p, q, s));
     }
-    // One collider per side, a little taller than the planks.
-    const half = alongX ? [YARD_HALF, 0.85, 0.06] : [0.06, 0.85, YARD_HALF];
-    world.createCollider(
-      RAPIER.ColliderDesc.cuboid(half[0], half[1], half[2]).setTranslation(
-        alongX ? 0 : sign * YARD_HALF,
-        0.85,
-        alongX ? sign * YARD_HALF : 0,
-      ),
-    );
+    // One collider per run of fence, a little taller than the planks.
+    const runs = gated ? [[-YARD_HALF, GATE.min], [GATE.max, YARD_HALF]] : [[-YARD_HALF, YARD_HALF]];
+    for (const [from, to] of runs) {
+      const half = (to - from) / 2;
+      const mid = (from + to) / 2;
+      world.createCollider(
+        RAPIER.ColliderDesc.cuboid(alongX ? half : 0.06, 0.85, alongX ? 0.06 : half).setTranslation(
+          alongX ? mid : sign * YARD_HALF,
+          0.85,
+          alongX ? sign * YARD_HALF : mid,
+        ),
+      );
+    }
   }
+  planks.count = n;
+  // Gateposts, and a worn path out to the street.
+  for (const x of [GATE.min, GATE.max]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.8, 0.16), mat(0x4f3a27));
+    post.position.set(x, 0.9, -YARD_HALF);
+    post.castShadow = true;
+    scene.add(post);
+  }
+  const path = new THREE.Mesh(new THREE.BoxGeometry(GATE.max - GATE.min - 0.5, 0.02, 5), mat(0x8a7a5c, 1));
+  path.position.set((GATE.min + GATE.max) / 2, 0.005, -YARD_HALF + 2);
+  path.receiveShadow = true;
+  scene.add(path);
   scene.add(planks);
 
   // --- Buildings ----------------------------------------------------------------
@@ -147,31 +167,6 @@ export function buildYard(props: Props): Yard {
   spawnTrash(props, 'pizza', { x: 0.6, y: 0.1, z: 3 });
   spawnTrash(props, 'can', { x: -1, y: 0.1, z: 2.5 });
   spawnTrash(props, 'donut', { x: 3, y: 0.1, z: -3 });
-
-  // --- Sky ----------------------------------------------------------------------
-  const starPos = new Float32Array(600 * 3);
-  for (let i = 0; i < 600; i++) {
-    // Random points on the upper half of a big sphere.
-    const u = Math.random() * Math.PI * 2;
-    const v = Math.acos(Math.random() * 0.95 + 0.05);
-    starPos[i * 3] = Math.sin(v) * Math.cos(u) * 220;
-    starPos[i * 3 + 1] = Math.cos(v) * 220;
-    starPos[i * 3 + 2] = Math.sin(v) * Math.sin(u) * 220;
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  scene.add(
-    new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 1.1, sizeAttenuation: false, fog: false }),
-    ),
-  );
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(9, 24, 16),
-    new THREE.MeshBasicMaterial({ color: 0xf2f0dc, fog: false }),
-  );
-  moon.position.set(-90, 130, 60);
-  scene.add(moon);
 
   return { spawn: new THREE.Vector3(0, 0.6, 5), zones, kitchen };
 }

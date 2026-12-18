@@ -3,6 +3,7 @@ import type { Raccoon } from '../raccoon/controller';
 import type { Noise } from '../systems/noise';
 import { type Zone, mat, wall } from '../world/build';
 import type { Prop, Props } from '../world/props';
+import { YARD_HALF } from '../world/yard';
 import { Dog } from './dog';
 import { Homeowner } from './homeowner';
 
@@ -21,6 +22,8 @@ const KNOCK_GRACE = 2.5;
 const KENNEL = { x: -10.5, z: -7.6 };
 /** Where the homeowner steps out: by the back door, or into the kitchen. */
 const DOOR_OUTSIDE = { x: -3, z: -7.3, yaw: 0 };
+/** Where they wait when the raccoon has left the property. */
+const GATE_WATCH = { x: 11.8, z: -11.6 };
 const DOOR_INSIDE = { x: -0.8, z: -11.5, yaw: -Math.PI / 2 };
 
 export interface TroubleEvents {
@@ -76,6 +79,9 @@ export class Trouble {
   fixedUpdate(dt: number) {
     const rp = this.raccoon.position;
     const inside = this.inKitchen(rp.x, rp.y, rp.z);
+    // Nobody follows a raccoon into the street; they wait at the gate instead.
+    const away = rp.z < -YARD_HALF - 0.3;
+    const target = away ? { x: GATE_WATCH.x, y: rp.y, z: GATE_WATCH.z } : rp;
 
     // --- Sensor lights --------------------------------------------------------
     let lit = false;
@@ -104,11 +110,11 @@ export class Trouble {
       this.dog.settle();
     }
     this.dog.fixedUpdate(dt, {
-      target: rp,
+      target,
       findFood: (x, z, range) => this.findFood(x, z, range),
       eatFood: (prop) => this.props.remove(prop),
       onNip: (dx, dz) => {
-        if (this.grace > 0) return;
+        if (this.grace > 0 || away) return;
         this.grace = KNOCK_GRACE;
         this.raccoon.knock({ x: dx * 3.5, y: 4.5, z: dz * 3.5 });
         this.events.score('Nipped by the dog', 15);
@@ -147,9 +153,9 @@ export class Trouble {
       }
     }
     h.fixedUpdate(dt, {
-      target: rp,
+      target,
       onSweep: (dx, dz) => {
-        if (this.grace > 0) return;
+        if (this.grace > 0 || away) return;
         this.grace = KNOCK_GRACE;
         this.raccoon.knock({ x: dx * 7, y: 9, z: dz * 7 });
         this.events.score('Swept by the broom', 20);

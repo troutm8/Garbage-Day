@@ -5,12 +5,15 @@ garbage day. Break into things, eat trash, make a mess.
 
 **Play it:** https://troutm8.github.io/Garbage-Day/
 
-See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M5 —
-trouble**. Mess is loud, and loud has consequences: a noise meter fills as you
-wreck the yard, motion-sensor lights give you away near the house, the dog
-wakes up at half a bar and the homeowner storms out with a broom when it is
-full. Nobody can end your night; getting swept across the lawn is part of the
-fun.
+See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M6 —
+the street and the truck**. A gate in the fence leads out to the street, where
+the neighbours have put their bins out for collection. Pick a mode on the
+title screen:
+
+- **Night Shift** — eight minutes from 10 PM to sunrise. The sky lightens,
+  the garbage truck drives the street taking whatever is still standing at the
+  kerb, and at 6 AM you get a score, a rank and the night's tally.
+- **Free Roam** — the same yard and street with no clock and no truck.
 
 ## Controls
 
@@ -46,8 +49,10 @@ landing.
   quiet. The dog chases and nips but stops for any food left on the lawn. The
   homeowner follows you indoors and out, and goes back to bed once things
   calm down. Sprint into them to bowl them over.
-- **Rap sheet** — ten goals, each worth a bonus. Completed goals and your best
-  score are saved in the browser; "Reset progress" on the pause screen wipes
+- **The truck** — it does not brake for raccoons. Getting hit scores, and so
+  does hitching a ride on the back.
+- **Rap sheet** — fifteen goals, each worth a bonus. Completed goals and your best
+  scores are saved in the browser; "Reset progress" on the pause screen wipes
   them.
 
 ## Develop

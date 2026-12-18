@@ -5,6 +5,8 @@ export interface SaveData {
   goals: string[];
   /** Highest mess score reached in one session. */
   best: number;
+  /** Highest score at the end of a Night Shift. */
+  bestNight: number;
 }
 
 export function loadSave(): SaveData {
@@ -13,9 +15,10 @@ export function loadSave(): SaveData {
     return {
       goals: Array.isArray(raw.goals) ? raw.goals.filter((g: unknown) => typeof g === 'string') : [],
       best: typeof raw.best === 'number' && Number.isFinite(raw.best) ? raw.best : 0,
+      bestNight: typeof raw.bestNight === 'number' && Number.isFinite(raw.bestNight) ? raw.bestNight : 0,
     };
   } catch {
-    return { goals: [], best: 0 };
+    return { goals: [], best: 0, bestNight: 0 };
   }
 }
 

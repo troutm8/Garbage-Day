@@ -14,6 +14,8 @@ export class Hud {
   private bellyLabel = el('belly-label');
   private noiseFill = el('noise-fill');
   private noiseLabel = el('noise-label');
+  private clockTime = el('clock-time');
+  private clockNote = el('clock-note');
   private feedBox = el('feed');
   private goals = el('goals');
   private toastBox = el('toast');
@@ -65,6 +67,12 @@ export class Hud {
       this.noiseFill.classList.toggle('full', pct >= 90);
     }
     if (this.changed('noiseStatus', status)) this.noiseLabel.textContent = `Noise — ${status.toLowerCase()}`;
+  }
+
+  setClock(time: string, note: string, urgent: boolean) {
+    if (this.changed('clock', time)) this.clockTime.textContent = time;
+    if (this.changed('clockNote', note)) this.clockNote.textContent = note;
+    if (this.changed('clockUrgent', urgent ? 1 : 0)) this.clockTime.classList.toggle('urgent', urgent);
   }
 
   /** A line in the scrolling score feed. */
