@@ -80,3 +80,10 @@ npm run preview  # serve the production build
 Pushing to `main` builds the game and deploys it to GitHub Pages
 (`.github/workflows/deploy.yml`). One-time setup: in the repository's
 Settings → Pages, set **Source** to **GitHub Actions**.
+
+## Credits
+
+3D models for the trash, truck, neighbouring houses, trees, street
+furniture, kitchen units, dog and homeowner are from [Kenney](https://kenney.nl)'s
+CC0 packs — see `public/models/LICENSE.md`. Everything else, including the
+raccoon and all the sound, is made in code.

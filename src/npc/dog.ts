@@ -1,3 +1,4 @@
+import { Animated } from './animated';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Prop } from '../world/props';
@@ -29,11 +30,7 @@ export class Dog {
   private focus = 0;
   private sniff = 0;
   private food: Prop | null = null;
-  private legs: THREE.Group[] = [];
-  private tail = new THREE.Group();
-  private head = new THREE.Group();
-  private stride = 0;
-  private time = 0;
+  private body = new Animated('pets/animal-dog', 0.68);
 
   constructor(
     world: RAPIER.World,
@@ -42,7 +39,7 @@ export class Dog {
   ) {
     this.walker = new Walker(world, 0.3, 0.05, 18);
     this.walker.place(bed.x, bed.z, 0.6);
-    this.buildModel();
+    this.model.add(this.body.root);
     scene.add(this.model);
   }
 
@@ -128,76 +125,20 @@ export class Dog {
   }
 
   frameUpdate(dt: number) {
-    this.time += dt;
     const p = this.walker.position;
     const asleep = this.state === 'sleep';
-    // Lie down to sleep.
-    const drop = asleep ? 0.17 : 0;
-    this.model.position.set(p.x, p.y - drop, p.z);
+    this.model.position.set(p.x, p.y - this.walker.centreHeight, p.z);
     this.model.rotation.y = this.walker.yaw;
+    // Curl up small to sleep.
+    const squash = asleep ? 0.72 : 1;
+    this.model.scale.y += (squash - this.model.scale.y) * Math.min(1, dt * 6);
 
     const speed = this.walker.speed;
-    this.stride += speed * dt * 5;
-    const gait = Math.min(1, speed / 2);
-    this.legs.forEach((leg, i) => {
-      const phase = i === 0 || i === 3 ? 0 : Math.PI;
-      leg.rotation.x = asleep ? (i < 2 ? -1.3 : 1.3) : Math.sin(this.stride + phase) * 0.9 * gait;
-    });
-    this.tail.rotation.y = asleep ? 0 : Math.sin(this.time * 14) * 0.6;
-    const eating = this.state === 'eat';
-    this.head.rotation.x = asleep ? 0.5 : eating ? 0.8 + Math.sin(this.time * 18) * 0.15 : 0;
-    this.head.position.y = 0.2 - (eating ? 0.12 : 0);
-  }
-
-  private buildModel() {
-    const m = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-    const coat = m(0xa8702f);
-    const dark = m(0x5e3a17);
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.74), coat);
-    this.model.add(body);
-
-    this.head.position.set(0, 0.2, 0.42);
-    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, 0.28), coat);
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.2), m(0xd9b98a));
-    snout.position.set(0, -0.05, 0.22);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.05), m(0x1b1b1b));
-    nose.position.set(0, -0.01, 0.33);
-    this.head.add(skull, snout, nose);
-    for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.14), dark);
-      ear.position.set(side * 0.17, 0.02, -0.02);
-      ear.rotation.z = side * 0.25;
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), m(0x1b1b1b));
-      eye.position.set(side * 0.08, 0.05, 0.145);
-      this.head.add(ear, eye);
-    }
-    this.model.add(this.head);
-
-    for (const [x, z] of [
-      [-0.12, 0.26],
-      [0.12, 0.26],
-      [-0.12, -0.26],
-      [0.12, -0.26],
-    ]) {
-      const hip = new THREE.Group();
-      hip.position.set(x, -0.12, z);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.09), dark);
-      leg.position.y = -0.11;
-      hip.add(leg);
-      this.model.add(hip);
-      this.legs.push(hip);
-    }
-
-    this.tail.position.set(0, 0.12, -0.37);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.3), dark);
-    tail.position.set(0, 0.08, -0.12);
-    tail.rotation.x = 0.7;
-    this.tail.add(tail);
-    this.model.add(this.tail);
-
-    this.model.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = true;
-    });
+    if (asleep) this.body.play('static');
+    else if (this.state === 'eat') this.body.play('eat');
+    else if (speed > 3.2) this.body.play('run', speed / 4.5);
+    else if (speed > 0.4) this.body.play('walk', Math.max(0.8, speed / 2));
+    else this.body.play('idle');
+    this.body.update(dt);
   }
 }

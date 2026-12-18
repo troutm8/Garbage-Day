@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { BodySync } from '../engine/physics';
+import { model } from '../engine/assets';
 import { mat } from './build';
 import type { Prop, Props } from './props';
 import { STREET, atKerb, isCollectable } from './street';
@@ -15,8 +16,10 @@ const REACH = 11.5;
 const LIFT_TIME = 0.85;
 const HALF_WIDTH = 1.2;
 /** The truck's nose and tail, measured from its middle. */
-const NOSE = 3.5;
-const TAIL = -3.5;
+const NOSE = 2.6;
+const TAIL = -3.3;
+/** Depth of the step on the back. */
+const TAIL_STEP = 0.7;
 const LEDGE_TOP = 0.9;
 
 export interface TruckEvents {
@@ -67,52 +70,31 @@ export class Truck {
           .setFriction(0.9),
         this.body,
       );
-    box(1.4, NOSE, 0.25, 2.1); // cab
-    box(-2.5, 1.4, 0.25, 2.7); // body
-    box(TAIL, -2.5, 0.25, LEDGE_TOP); // loading ledge
+    box(1.1, NOSE, 0.25, 2.05); // cab
+    box(TAIL + TAIL_STEP, 1.1, 0.25, 2.6); // body
+    box(TAIL, TAIL + TAIL_STEP, 0.25, LEDGE_TOP); // step
     this.body.setEnabled(false);
 
     // --- Looks ---
-    const part = (w: number, h: number, d: number, x: number, y: number, material: THREE.Material) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, 0);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.object.add(mesh);
-      return mesh;
-    };
-    const green = mat(0x2f7d4f, 0.6);
-    const white = mat(0xe9ecef, 0.6);
-    const black = mat(0x15171a, 0.8);
-    part(3.9, 2.25, 2.4, -0.55, 1.575, green);
-    part(2.1, 1.65, 2.4, 2.45, 1.275, white);
-    part(1.0, 0.45, 2.4, -3.0, 0.675, black);
-    part(1.0, 1.5, 2.3, -3.0, 1.95, green).rotation.z = -0.35;
-    part(7, 0.25, 2.2, 0, 0.42, black);
-    part(0.06, 0.75, 2.1, 3.51, 1.55, mat(0x86b7d6, 0.2)); // windscreen
-    part(3.9, 0.22, 2.42, -0.55, 1.2, mat(0xf2c230, 0.6)); // stripe
-    const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.34, 16);
-    for (const wx of [2.4, -1.2, -2.3]) {
-      for (const wz of [-1.08, 1.08]) {
-        const wheel = new THREE.Mesh(wheelGeo, black);
-        wheel.rotation.x = Math.PI / 2;
-        wheel.position.set(wx, 0.48, wz);
-        wheel.castShadow = true;
-        this.object.add(wheel);
-      }
-    }
+    const truck = model('cars/garbage-truck', { fit: [6, 2.7, 2.4], grounded: true, rotation: [0, Math.PI / 2, 0] });
+    this.object.add(truck);
+    // A step on the back for the crew, and for anything else that wants a lift.
+    const step = new THREE.Mesh(new THREE.BoxGeometry(TAIL_STEP, LEDGE_TOP - 0.25, 2.2), mat(0x15171a, 0.8));
+    step.position.set(TAIL + TAIL_STEP / 2, (LEDGE_TOP + 0.25) / 2, 0);
+    step.castShadow = true;
+    this.object.add(step);
     const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0c0, emissiveIntensity: 3 });
-    for (const wz of [-0.8, 0.8]) {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.34), lampMat);
-      lamp.position.set(3.52, 0.8, wz);
+    for (const wz of [-0.75, 0.75]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.3), lampMat);
+      lamp.position.set(NOSE + 0.01, 0.72, wz);
       this.object.add(lamp);
     }
     this.beacon = new THREE.MeshStandardMaterial({ color: 0xffa726, emissive: 0xff8a00, emissiveIntensity: 2 });
     const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10), this.beacon);
-    beacon.position.set(2.4, 2.18, 0);
+    beacon.position.set(1.8, 2.14, 0);
     this.object.add(beacon);
     const headlight = new THREE.PointLight(0xfff0c8, 22, 20, 1.6);
-    headlight.position.set(6.5, 1.2, 0);
+    headlight.position.set(5.6, 1.2, 0);
     this.object.add(headlight);
 
     this.object.visible = false;
@@ -244,8 +226,8 @@ export class Truck {
       const k = Math.min(1, lift.t);
       const e = k * k * (3 - 2 * k);
       lift.prop.body.setNextKinematicTranslation({
-        x: THREE.MathUtils.lerp(lift.from.x, this.x - 3, e),
-        y: THREE.MathUtils.lerp(lift.from.y, 1.6, e) + Math.sin(k * Math.PI) * 1.9,
+        x: THREE.MathUtils.lerp(lift.from.x, this.x - 1.6, e),
+        y: THREE.MathUtils.lerp(lift.from.y, 2.5, e) + Math.sin(k * Math.PI) * 1.6,
         z: THREE.MathUtils.lerp(lift.from.z, STREET.laneZ, e),
       });
       if (k >= 1) {

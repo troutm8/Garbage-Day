@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { model } from '../engine/assets';
 import { type Zone, mat, wall } from './build';
 import { spawnBag } from './containers';
 import type { Props } from './props';
@@ -48,15 +49,13 @@ export function buildDumpster(props: Props, cx: number, cz: number): Zone {
   spawnBag(props, cx - 0.1, FLOOR + 0.75, cz + 0.7, ['donut', 'cake', 'can', 'fish', 'paper', 'drumstick', 'apple']);
 
   // Cardboard boxes: one already against the side, more nearby to drag over.
-  const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
-  const cardboard = mat(0xb8956a);
   for (const [x, z] of [
     [cx + HX + 0.3, cz + 0.5],
     [cx + HX + 1.3, cz - 1.4],
     [cx + HX + 0.9, cz + 2.2],
   ]) {
     props.add(
-      new THREE.Mesh(boxGeo, cardboard),
+      model('furniture/cardboardBoxClosed', { stretch: [0.55, 0.55, 0.55] }),
       RAPIER.RigidBodyDesc.dynamic().setTranslation(x, 0.28, z),
       [RAPIER.ColliderDesc.cuboid(0.275, 0.275, 0.275).setDensity(10).setFriction(0.9)],
       { label: 'cardboard box', radius: 0.32, mess: 10 },

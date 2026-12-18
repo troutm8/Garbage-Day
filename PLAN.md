@@ -115,7 +115,7 @@ src/
   systems/           mess scoring, noise, belly, rap sheet, day/night clock
   npc/               homeowner, dog, truck
   ui/                HUD, menus, score screen
-public/assets/       models, textures, sounds
+public/models/       CC0 models (see LICENSE.md there)
 ```
 
 Props are data-driven: each has a definition (shape, mass, mess value, noise,
@@ -178,8 +178,11 @@ pass.
 
 Done: synthesised sound effects and music, touch controls, settings, 24
 rap-sheet goals, a compact rap-sheet panel, loading state, graphics quality
-levels. Not done: real models. Everything is still built from simple shapes
-in code; swapping in CC0 models is the remaining item.
+levels. Real models were added afterwards from Kenney's CC0 packs: trash,
+the garbage truck, neighbouring houses, trees, street lamps, barriers, cones,
+kitchen units, chairs, the dog and the homeowner (both animated). The
+raccoon, bins, bags, the raccoon's own house, fridge, shed, dumpster, fence
+and kennel are still built in code, because no matching CC0 model was found.
 
 ### Later, maybe
 Wearable hats, a second level (campground, restaurant alley), photo mode,

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { model } from '../engine/assets';
 import { type Vec3, type Zone, mat, wall } from './build';
 import { spawnBag, spawnMetalCan, spawnRecyclingCrate, spawnWheelieBin } from './containers';
 import type { Prop, Props } from './props';
@@ -87,70 +88,54 @@ export function buildStreet(props: Props): Street {
   barrier([-far, 1.5, STREET.farEdgeZ - 0.6], [far, 9, STREET.farEdgeZ - 0.2]);
   barrier([-L - 0.4, 0, STREET.farEdgeZ], [-L, 9, STREET.fenceZ]);
   barrier([L, 0, STREET.farEdgeZ], [L + 0.4, 9, STREET.fenceZ]);
-  // Striped trestles so the closed ends make sense.
-  const trestle = mat(0xe8e2d2, 0.7);
-  const stripe = mat(0xd8452a, 0.7);
-  for (const x of [-L - 0.2, L + 0.2]) {
-    for (let z = STREET.farEdgeZ + 1; z < STREET.fenceZ - 0.6; z += 3.1) {
-      slab([x - 0.06, 0.55, z], [x + 0.06, 0.95, z + 2.6], trestle);
-      for (let i = 0; i < 3; i++) slab([x - 0.07, 0.55, z + 0.3 + i * 0.85], [x + 0.07, 0.95, z + 0.65 + i * 0.85], stripe);
-      for (const dz of [0.15, 2.45]) slab([x - 0.25, 0, z + dz - 0.04], [x + 0.25, 0.95, z + dz + 0.04], trestle);
+  // Concrete barriers so the closed ends make sense.
+  for (const x of [-L - 0.3, L + 0.3]) {
+    for (let z = STREET.farEdgeZ + 0.8; z < STREET.fenceZ - 0.5; z += 1.5) {
+      const block = model('roads/construction-barrier', { fit: [0.9, 0.95, 2.6], grounded: true });
+      block.position.set(x, 0, z);
+      scene.add(block);
     }
   }
 
   // --- The neighbours --------------------------------------------------------------
-  const lit = new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffd36b, emissiveIntensity: 0.9 });
-  const dark = mat(0x161a26, 0.4);
-  const house = (x: number, z: number, width: number, depth: number, color: number, roofColor: number) => {
-    const height = 3.4 + random() * 0.8;
-    wall(props, [x - width / 2, 0, z - depth / 2], [x + width / 2, height, z + depth / 2], mat(color));
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(width, depth) / 2 + 0.3, 2.2, 4), mat(roofColor));
-    roof.rotation.y = Math.PI / 4;
-    roof.scale.set(width / depth > 1 ? 1 : width / depth, 1, 1);
-    roof.position.set(x, height + 1.1, z);
-    roof.castShadow = true;
-    scene.add(roof);
-    // Windows front and back, and a front door facing the street.
-    for (const side of [-1, 1]) {
-      const wz = z + side * (depth / 2 + 0.01);
-      for (const wx of [-width / 4, width / 4]) {
-        const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.1), random() < 0.45 ? lit : dark);
-        pane.position.set(x + wx, 2, wz);
-        if (side < 0) pane.rotation.y = Math.PI;
-        scene.add(pane);
-      }
-    }
-    const streetSide = z > STREET.laneZ ? -1 : 1;
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2), mat(0x3a2a22, 0.7));
-    door.position.set(x, 1, z + streetSide * (depth / 2 + 0.012));
-    if (streetSide < 0) door.rotation.y = Math.PI;
-    scene.add(door);
+  const BUILDINGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
+  let built = 0;
+  const house = (x: number, z: number, width: number, depth: number) => {
+    // Front doors face the street.
+    const facing = z > STREET.laneZ ? Math.PI : 0;
+    const name = `suburban/building-type-${BUILDINGS[built++ % BUILDINGS.length]}` as const;
+    const home = model(name, { fit: [width + 1.5, 9, depth + 1.5], grounded: true, rotation: [0, facing, 0] });
+    home.position.set(x, 0, z);
+    scene.add(home);
+    barrier([x - width / 2, 0, z - depth / 2], [x + width / 2, 5, z + depth / 2]);
   };
-  const palette: [number, number][] = [
-    [0xb9a184, 0x4a3030],
-    [0x8ea3a8, 0x2e3a44],
-    [0xc2b8a0, 0x3b3b3b],
-    [0xa88f8f, 0x4a3324],
-  ];
   // Our side: beside the yard, behind their hedges.
-  [-38, -23, 23, 38].forEach((x, i) => house(x, -8.6, 10, 8, ...palette[i % 4]));
+  for (const x of [-38, -23, 23, 38]) house(x, -8.6, 10, 8);
   // The far side, set back behind small front lawns.
-  [-34, -11.5, 11.5, 34].forEach((x, i) => house(x, -34, 12, 8, ...palette[(i + 2) % 4]));
+  for (const x of [-34, -11.5, 11.5, 34]) house(x, -34, 12, 8);
+  // Trees and planters along the far lawns.
+  for (const [x, tall] of [[-44, 1], [-22.5, 0], [0, 1], [22.5, 0], [44, 1], [-5, 0]] as [number, number][]) {
+    const tree = model(tall ? 'suburban/tree-large' : 'suburban/tree-small', { height: tall ? 6.5 : 4.5, grounded: true });
+    tree.position.set(x, 0, STREET.farEdgeZ - 2.6 - random() * 1.5);
+    scene.add(tree);
+  }
+  for (const x of [-29, -6.5, 16.5, 39]) {
+    const planter = model('suburban/planter', { fit: [2.2, 1, 1.6], grounded: true });
+    planter.position.set(x, 0, -29.4);
+    scene.add(planter);
+  }
 
   // --- Street lamps -------------------------------------------------------------------
   const lamps: { light: THREE.PointLight; bulb: THREE.MeshStandardMaterial }[] = [];
-  const steel = mat(0x30343a, 0.5);
   for (const x of [-30, 0, 30]) {
     const z = STREET.nearKerbZ + 0.5;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 5, 8), steel);
-    pole.position.set(x, 2.5, z);
-    pole.castShadow = true;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.5), steel);
-    arm.position.set(x, 4.95, z - 0.7);
+    const pole = model('roads/light-curved', { height: 5, grounded: true });
+    // The model is centred on its whole outline; shift it so the post stands on the spot.
+    pole.position.set(x, 0, z - 0.65);
     const bulb = new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffc878, emissiveIntensity: 2 });
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.5), bulb);
-    head.position.set(x, 4.88, z - 1.3);
-    scene.add(pole, arm, head);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.4), bulb);
+    head.position.set(x, 4.62, z - 1.3);
+    scene.add(pole, head);
     world.createCollider(RAPIER.ColliderDesc.cylinder(2.5, 0.1).setTranslation(x, 2.5, z));
     const light = new THREE.PointLight(0xffc878, 60, 22, 1.6);
     light.position.set(x, 4.7, z - 1.3);
@@ -202,8 +187,6 @@ export function buildStreet(props: Props): Street {
   spawnRecyclingCrate(props, 31.9, farZ, 0, ['bottle', 'bottle', 'can', 'carton', 'can']);
 
   // --- Traffic cones round a hole in the road ----------------------------------------------
-  const coneMat = mat(0xf26a1b, 0.6);
-  const bandMat = mat(0xf2f2f2, 0.6);
   slab([-3.2, 0.012, STREET.laneZ + 1.6], [-1.4, 0.02, STREET.laneZ + 3], mat(0x101114, 1));
   for (const [x, z] of [
     [-3.5, STREET.laneZ + 1.4],
@@ -211,14 +194,7 @@ export function buildStreet(props: Props): Street {
     [-3.5, STREET.laneZ + 3.2],
     [-1.1, STREET.laneZ + 3.2],
   ]) {
-    const cone = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.55, 12), coneMat);
-    body.position.y = 0.03;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.115, 0.1, 12), bandMat);
-    band.position.y = 0.03;
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.4), coneMat);
-    foot.position.y = -0.255;
-    cone.add(body, band, foot);
+    const cone = model('cars/cone', { fit: [0.42, 0.56, 0.42] });
     props.add(
       cone,
       RAPIER.RigidBodyDesc.dynamic().setTranslation(x, 0.28, z),

@@ -1,3 +1,4 @@
+import { loadModels } from './engine/assets';
 import { Input } from './engine/input';
 import { BodySync, FIXED_STEP, createWorld } from './engine/physics';
 import { createStage } from './engine/stage';
@@ -22,7 +23,15 @@ import { STREET, buildStreet } from './world/street';
 import { Truck } from './world/truck';
 import { YARD_HALF, buildYard } from './world/yard';
 
-const world = await createWorld();
+const loading = document.getElementById('loading')!;
+const [world] = await Promise.all([
+  createWorld(),
+  loadModels((done) => (loading.textContent = `Loading… ${Math.round(done * 100)}%`)),
+]).catch((error) => {
+  // A dropped connection, most likely. Say so rather than hang on the loading screen.
+  loading.textContent = 'Could not load the game. Check your connection and reload.';
+  throw error;
+});
 const { renderer, scene, camera } = createStage();
 const input = new Input();
 
@@ -260,7 +269,7 @@ qualitySelect.addEventListener('change', () => {
 applySettings();
 
 if (touch) new TouchControls(input, follow, renderer.domElement, () => game.pause());
-el('loading').remove();
+loading.remove();
 modes.hidden = false;
 
 el('reset').addEventListener('click', (e) => {

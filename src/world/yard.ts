@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { model } from '../engine/assets';
 import type { Zone } from './build';
 import { spawnBag, spawnMetalCan, spawnRecyclingCrate, spawnWheelieBin } from './containers';
 import { buildDumpster } from './dumpster';
@@ -98,17 +99,10 @@ export function buildYard(props: Props): Yard {
     [-10, 9],
     [10, -6],
   ]) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.4, 10), mat(0x4a3628));
-    trunk.position.set(x, 1.2, z);
-    trunk.castShadow = true;
-    scene.add(trunk);
+    const tree = model('suburban/tree-large', { height: 7, grounded: true });
+    tree.position.set(x, 0, z);
+    scene.add(tree);
     world.createCollider(RAPIER.ColliderDesc.cylinder(1.2, 0.34).setTranslation(x, 1.2, z));
-    for (let i = 0; i < 3; i++) {
-      const leaves = new THREE.Mesh(new THREE.ConeGeometry(2 - i * 0.5, 2.2, 9), mat(0x1f4a2c));
-      leaves.position.set(x, 3.1 + i * 1.2, z);
-      leaves.castShadow = true;
-      scene.add(leaves);
-    }
   }
 
   // --- Loose things to bump into ------------------------------------------------

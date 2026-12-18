@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { model } from '../engine/assets';
 import { type Zone, hinge, mat, panel, unfix, wall } from './build';
 import { spawnMetalCan } from './containers';
 import type { Props } from './props';
@@ -120,8 +121,14 @@ export function buildHouse(props: Props): Zone {
   spawnTrash(props, 'bottle', { x: fx + 0.05, y: 1.05, z: fz - 0.2 });
 
   // Counter along the back wall, with things worth climbing up for.
-  wall(props, [-4.6, 0, K.z0], [-0.1, 0.86, -12.3], mat(0x6d5a48));
-  wall(props, [-4.65, 0.86, K.z0], [-0.05, 0.9, -12.25], mat(0xc9c2b6, 0.5));
+  wall(props, [-4.6, 0, K.z0], [-0.1, 0.86, -12.3], mat(0x6d5a48)).visible = false;
+  wall(props, [-4.65, 0.86, K.z0], [-0.05, 0.9, -12.25], mat(0xc9c2b6, 0.5)).visible = false;
+  const units = ['kitchenCabinet', 'kitchenSink', 'kitchenCabinet', 'kitchenStove', 'kitchenCabinet'] as const;
+  units.forEach((unit, i) => {
+    const fitted = model(`furniture/${unit}`, { stretch: [0.9, 0.9, -12.25 - K.z0], grounded: true });
+    fitted.position.set(-4.6 + 0.45 + i * 0.9, 0, (K.z0 - 12.25) / 2);
+    props.scene.add(fitted);
+  });
   const counterItems: [string, number, number][] = [
     ['cake', -4.1, -12.6],
     ['apple', -3.5, -12.7],
@@ -154,24 +161,11 @@ export function buildHouse(props: Props): Zone {
   spawnTrash(props, 'can', { x: T.x + 0.3, y: top, z: T.z - 0.05 });
 
   // Chairs: light enough to knock over, sturdy enough to climb on.
-  const chairGeo = {
-    seat: new THREE.BoxGeometry(0.42, 0.05, 0.42),
-    back: new THREE.BoxGeometry(0.42, 0.5, 0.05),
-    leg: new THREE.BoxGeometry(0.05, 0.42, 0.05),
-  };
   const chair = (x: number, z: number, yaw: number) => {
     const g = new THREE.Group();
-    const seat = new THREE.Mesh(chairGeo.seat, woodMat);
-    const back = new THREE.Mesh(chairGeo.back, woodMat);
-    back.position.set(0, 0.27, -0.185);
-    g.add(seat, back);
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        const leg = new THREE.Mesh(chairGeo.leg, woodMat);
-        leg.position.set(sx * 0.18, -0.235, sz * 0.18);
-        g.add(leg);
-      }
-    }
+    const seat = model('furniture/chair', { stretch: [0.42, 0.965, 0.42] });
+    seat.position.y = 0.0375;
+    g.add(seat);
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     props.add(
       g,

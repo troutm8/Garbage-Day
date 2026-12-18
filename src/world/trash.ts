@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { model } from '../engine/assets';
 import type { Prop, Props } from './props';
 
 /**
@@ -284,6 +285,26 @@ export const TRASH: Record<string, TrashDef> = {
   },
 };
 
+/** Real models for the kinds that have one; the rest keep their built shapes. */
+const lifted = (object: THREE.Object3D, y: number) => {
+  object.position.y = y;
+  return group(object);
+};
+const MODELS: Record<string, () => THREE.Object3D> = {
+  can: () => model(pick(['food/soda-can', 'food/can'] as const), { fit: [0.1, 0.14, 0.1] }),
+  bottle: () => lifted(model('food/soda-bottle', { fit: [0.09, 0.24, 0.09] }), 0.035),
+  carton: () => model('food/carton', { fit: [0.09, 0.15, 0.09] }),
+  pizzaBox: () => lifted(model('food/pizza-box', { fit: [0.3, 0.3, 0.3], grounded: true }), -0.02),
+  apple: () => model('food/apple-half', { fit: [0.1, 0.1, 0.1] }),
+  banana: () => model('food/banana', { fit: [0.18, 0.07, 0.18], rotation: [0, 0, Math.PI / 2] }),
+  pizza: () => model('food/pizza', { node: 'slice1', fit: [0.2, 0.05, 0.2] }),
+  fish: () => model('food/fish-bones', { fit: [0.2, 0.05, 0.1], rotation: [0, Math.PI / 2, 0] }),
+  donut: () => model(pick(['food/donut-sprinkles', 'food/donut-chocolate'] as const), { fit: [0.176, 0.07, 0.176] }),
+  drumstick: () => model('food/turkey', { node: 'leg', fit: [0.1, 0.22, 0.1], rotation: [0, 0, Math.PI / 2] }),
+  cake: () => model('food/cake-birthday', { fit: [0.28, 0.14, 0.28] }),
+  jar: () => model(pick(['food/peanut-butter', 'food/honey'] as const), { fit: [0.1, 0.13, 0.1] }),
+};
+
 export type TrashKind = keyof typeof TRASH;
 
 /** Drop one piece of trash into the world. */
@@ -306,7 +327,7 @@ export function spawnTrash(
     desc.setLinvel(velocity.x, velocity.y, velocity.z);
     desc.setAngvel({ x: rand(8), y: rand(8), z: rand(8) });
   }
-  return props.add(def.mesh(), desc, [def.collider().setMass(def.mass).setFriction(0.8).setRestitution(0.2)], {
+  return props.add((MODELS[kind] ?? def.mesh)(), desc, [def.collider().setMass(def.mass).setFriction(0.8).setRestitution(0.2)], {
     label: def.label,
     radius: def.radius,
     carryable: true,
