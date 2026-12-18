@@ -190,6 +190,14 @@ export class Raccoon {
     );
   }
 
+  /** Sent flying by something (a broom, a dog): go limp with the given velocity. */
+  knock(velocity: { x: number; y: number; z: number }) {
+    if (this.state !== 'flop') this.enterFlop(false);
+    this.flopTime = 0;
+    this.body.setLinvel(velocity, true);
+    this.body.setAngvel({ x: rand(9), y: rand(6), z: rand(9) }, true);
+  }
+
   private updateFlop(input: Input, cameraYaw: number, dt: number) {
     this.flopTime += dt;
 

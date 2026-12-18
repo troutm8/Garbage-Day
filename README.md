@@ -5,11 +5,12 @@ garbage day. Break into things, eat trash, make a mess.
 
 **Play it:** https://troutm8.github.io/Garbage-Day/
 
-See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M4 —
-breaking in**. Every container needs a different trick: tip the open bin,
-pull the lid off another, bite through a bungee cord, lift the shed latch,
-squeeze through the pet door into the kitchen, pull the fridge open, and climb
-the boxes into the dumpster.
+See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M5 —
+trouble**. Mess is loud, and loud has consequences: a noise meter fills as you
+wreck the yard, motion-sensor lights give you away near the house, the dog
+wakes up at half a bar and the homeowner storms out with a broom when it is
+full. Nobody can end your night; getting swept across the lawn is part of the
+fun.
 
 ## Controls
 
@@ -41,7 +42,11 @@ landing.
   bonus and makes the raccoon rounder, slower and bouncier.
 - **Break-ins** — one-off points for snapping the bungee cord, unlatching the
   shed, opening the fridge, and getting into the shed, kitchen and dumpster.
-- **Rap sheet** — eight goals, each worth a bonus. Completed goals and your best
+- **Trouble** — the noise bar rises with every crash and drains when you keep
+  quiet. The dog chases and nips but stops for any food left on the lawn. The
+  homeowner follows you indoors and out, and goes back to bed once things
+  calm down. Sprint into them to bowl them over.
+- **Rap sheet** — ten goals, each worth a bonus. Completed goals and your best
   score are saved in the browser; "Reset progress" on the pause screen wipes
   them.
 

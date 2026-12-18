@@ -15,6 +15,7 @@ export interface Yard {
   spawn: THREE.Vector3;
   /** Places that score the first time the raccoon gets in. */
   zones: Zone[];
+  kitchen: Zone;
 }
 
 /** The backyard: lawn, fence, house, a shed to climb, and bins full of trash. */
@@ -69,7 +70,8 @@ export function buildYard(props: Props): Yard {
   scene.add(planks);
 
   // --- Buildings ----------------------------------------------------------------
-  const zones = [buildHouse(props), buildShed(props), buildDumpster(props, -12.9, 1)];
+  const kitchen = buildHouse(props);
+  const zones = [kitchen, buildShed(props), buildDumpster(props, -12.9, 1)];
 
   // --- Trees ------------------------------------------------------------------
   for (const [x, z] of [
@@ -171,5 +173,5 @@ export function buildYard(props: Props): Yard {
   moon.position.set(-90, 130, 60);
   scene.add(moon);
 
-  return { spawn: new THREE.Vector3(0, 0.6, 5), zones };
+  return { spawn: new THREE.Vector3(0, 0.6, 5), zones, kitchen };
 }

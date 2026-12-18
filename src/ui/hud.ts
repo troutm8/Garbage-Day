@@ -12,6 +12,8 @@ export class Hud {
   private comboBar = el('combo-bar');
   private bellyFill = el('belly-fill');
   private bellyLabel = el('belly-label');
+  private noiseFill = el('noise-fill');
+  private noiseLabel = el('noise-label');
   private feedBox = el('feed');
   private goals = el('goals');
   private toastBox = el('toast');
@@ -53,6 +55,16 @@ export class Hud {
     const stuffed = pct >= 90;
     this.bellyFill.classList.toggle('full', stuffed);
     this.bellyLabel.textContent = stuffed ? 'Belly — stuffed!' : 'Belly';
+  }
+
+  setNoise(level: number, status: string) {
+    const pct = Math.round(level * 100);
+    if (this.changed('noise', pct)) {
+      this.noiseFill.style.width = `${pct}%`;
+      this.noiseFill.classList.toggle('loud', pct >= 50);
+      this.noiseFill.classList.toggle('full', pct >= 90);
+    }
+    if (this.changed('noiseStatus', status)) this.noiseLabel.textContent = `Noise — ${status.toLowerCase()}`;
   }
 
   /** A line in the scrolling score feed. */

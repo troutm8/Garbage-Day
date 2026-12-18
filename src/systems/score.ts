@@ -1,4 +1,4 @@
-export type ScoreKind = 'eat' | 'scatter' | 'shove' | 'topple' | 'burst' | 'breakin' | 'stuffed' | 'goal';
+export type ScoreKind = 'eat' | 'scatter' | 'shove' | 'topple' | 'burst' | 'breakin' | 'trouble' | 'stuffed' | 'goal';
 
 export interface ScoreEvent {
   kind: ScoreKind;

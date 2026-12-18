@@ -4,7 +4,9 @@ import { createStage } from './engine/stage';
 import { FollowCamera } from './raccoon/camera';
 import { Raccoon, type RaccoonState } from './raccoon/controller';
 import { Interaction } from './raccoon/interact';
+import { Trouble } from './npc/trouble';
 import { Belly } from './systems/belly';
+import { Noise } from './systems/noise';
 import { MessTracker } from './systems/mess';
 import { GOALS, RapSheet } from './systems/rapsheet';
 import { clearSave, loadSave, writeSave } from './systems/save';
@@ -30,10 +32,12 @@ const score = new Score();
 const belly = new Belly(score);
 const mess = new MessTracker(props, score);
 const rapSheet = new RapSheet(score, save.goals);
+const noise = new Noise();
+score.onEvent((e) => noise.heard(e.kind));
 
 score.onEvent((e) => {
   if (e.kind === 'goal') return; // goals get a banner instead
-  hud.feed(e.multiplier > 1 ? `${e.label}  ×${e.multiplier}` : e.label, e.points, e.kind === 'topple' || e.kind === 'stuffed' || e.kind === 'breakin');
+  hud.feed(e.multiplier > 1 ? `${e.label}  ×${e.multiplier}` : e.label, e.points, e.kind === 'topple' || e.kind === 'stuffed' || e.kind === 'breakin' || e.kind === 'trouble');
 });
 rapSheet.onComplete((goal) => {
   hud.toast(goal.title, `Rap sheet updated: ${goal.description.toLowerCase()}`);
@@ -63,6 +67,12 @@ const interaction = new Interaction(world, raccoon, props, scene, FIXED_STEP, {
 });
 
 const follow = new FollowCamera(camera, world, renderer.domElement);
+
+const trouble = new Trouble(props, raccoon, noise, yard.kitchen, {
+  warn: (title, subtitle) => hud.toast(title, subtitle),
+  score: (label, points) => score.bonus('trouble', label, points),
+  goal: (id) => rapSheet.advance(id),
+});
 
 // --- HUD -------------------------------------------------------------------
 const HINTS: Record<RaccoonState, string> = {
@@ -99,7 +109,11 @@ renderer.setAnimationLoop((now) => {
     raccoon.fixedUpdate(input, follow.yaw);
     raccoon.belly = belly.level;
     interaction.fixedUpdate(input);
+    trouble.fixedUpdate(FIXED_STEP);
     world.step();
+    noise.update(FIXED_STEP);
+    // Sprinting is louder than creeping about.
+    if (raccoon.grounded && raccoon.speed > 5) noise.add(0.02 * FIXED_STEP);
     score.update(FIXED_STEP);
     belly.update(FIXED_STEP);
     mess.update(FIXED_STEP);
@@ -125,6 +139,7 @@ renderer.setAnimationLoop((now) => {
   props.apply(alpha);
   raccoonSync.apply(alpha);
   interaction.frameUpdate();
+  trouble.frameUpdate(dt);
 
   raccoon.model.update(dt, {
     speed: raccoon.speed,
@@ -140,6 +155,7 @@ renderer.setAnimationLoop((now) => {
   hud.setScore(score.total, Math.max(save.best, score.total));
   hud.setCombo(score.multiplier, score.comboLeft);
   hud.setBelly(belly.level);
+  hud.setNoise(noise.level, trouble.status);
   hud.setGoals(GOALS.map((goal) => ({ goal, done: rapSheet.isDone(goal.id), progress: rapSheet.progressOf(goal) })));
 
   renderer.render(scene, camera);
@@ -147,5 +163,5 @@ renderer.setAnimationLoop((now) => {
 
 if (import.meta.env.DEV) {
   // Handy in the browser console and for automated checks.
-  Object.assign(window, { __gd: { raccoon, follow, world, props, interaction, score, belly, rapSheet } });
+  Object.assign(window, { __gd: { raccoon, follow, world, props, interaction, score, belly, rapSheet, noise, trouble } });
 }

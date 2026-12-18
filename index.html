@@ -25,9 +25,15 @@
       #belly .bar { height: 12px; border-radius: 6px; }
       #belly-fill { height: 100%; width: 0; background: #f08bb4; transition: width 0.25s; }
       #belly-fill.full { background: #ff5c8a; }
+      #noise { margin-top: 10px; }
+      #noise-label { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; margin-bottom: 3px; }
+      #noise .bar { height: 12px; border-radius: 6px; }
+      #noise-fill { height: 100%; width: 0; background: #7fd0a0; transition: width 0.25s, background 0.25s; }
+      #noise-fill.loud { background: #ffb84d; }
+      #noise-fill.full { background: #ff4d4d; }
 
       /* Score feed: under the stats */
-      #feed { left: 28px; top: 196px; font-size: 15px; font-weight: 700; }
+      #feed { left: 28px; top: 236px; font-size: 15px; font-weight: 700; }
       .feed-line { animation: feed 2.2s ease-out forwards; white-space: pre; }
       .feed-line.big { font-size: 19px; color: #ffd65c; }
 
@@ -85,6 +91,10 @@
         <div id="belly-label">Belly</div>
         <div class="bar"><div id="belly-fill"></div></div>
       </div>
+      <div id="noise">
+        <div id="noise-label">Noise</div>
+        <div class="bar"><div id="noise-fill"></div></div>
+      </div>
     </div>
     <div id="feed" class="hud"></div>
     <div id="rap" class="hud">
@@ -97,7 +107,7 @@
 
     <div id="start">
       <h1>Garbage Day</h1>
-      <p class="tag">You are a raccoon. The bins are full. Knock them over, tear open the bags, eat the trash and make a mess.</p>
+      <p class="tag">You are a raccoon. The bins are full. Knock them over, tear open the bags, eat the trash and make a mess. Too much noise wakes the dog, then the homeowner.</p>
       <table>
         <tr><td>WASD</td><td>Move</td></tr>
         <tr><td>Mouse</td><td>Look around</td></tr>

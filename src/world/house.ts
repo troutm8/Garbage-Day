@@ -45,13 +45,6 @@ export function buildHouse(props: Props): Zone {
   }
   panel(props, 1.6, 1, [DOOR_X, 0.012, -7.9], [-Math.PI / 2, 0, 0], mat(0x7a5a3a)); // doormat
 
-  const porch = new THREE.PointLight(0xffb060, 40, 16);
-  porch.position.set(DOOR_X, 2.9, -7.6);
-  scene.add(porch);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), glow);
-  bulb.position.set(DOOR_X, 2.9, -8.35);
-  scene.add(bulb);
-
   // --- The pet flap: a light panel hinged along its top edge -------------------------
   const flapH = FLAP.top - 0.04;
   const flap = props.add(

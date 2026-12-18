@@ -18,6 +18,8 @@ export const GOALS: Goal[] = [
   { id: 'stuffed', title: 'Stuffed', description: 'Fill your belly' },
   { id: 'kitchen', title: 'Breaking and Entering', description: 'Get into the kitchen' },
   { id: 'dumpster', title: 'Dumpster Diver', description: 'Climb into the dumpster' },
+  { id: 'swept', title: 'Swept Off Your Feet', description: 'Get swept by the broom' },
+  { id: 'strike', title: 'Strike!', description: 'Bowl over the homeowner' },
 ];
 
 const GOAL_BONUS = 150;
