@@ -40,7 +40,7 @@ const props = new Props(scene, world);
 const sky = new Sky(scene);
 const yard = buildYard(props);
 const street = buildStreet(props);
-const christmas = buildChristmas(props);
+const christmas = buildChristmas(props, yard.lawn);
 const zones = [...yard.zones, street.zone];
 const raccoon = new Raccoon(world, yard.spawn, Math.PI);
 scene.add(raccoon.model.root);
@@ -388,7 +388,7 @@ renderer.setAnimationLoop((now) => {
   sky.setDawn(clock.dawn);
   sky.follow(raccoon.model.root.position);
   street.setLamps(clock.dawn < 0.7);
-  christmas.update(performance.now() / 1000);
+  christmas.update(performance.now() / 1000, dt, camera.position);
   const tp = truck.position;
   const rp = raccoon.model.root.position;
   audio.setTruck(truck.isOut ? Math.hypot(tp.x - rp.x, tp.z - rp.z) : null, truck.state === 'loading', dt);

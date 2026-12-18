@@ -7,15 +7,83 @@ import { STREET } from './street';
 import { GATE, YARD_HALF } from './yard';
 
 export interface Christmas {
-  /** Twinkle the fairy lights. */
-  update(time: number): void;
+  /** Twinkle the fairy lights and keep the snow falling around the camera. */
+  update(time: number, dt: number, eye: THREE.Vector3): void;
 }
 
 const BULB_COLORS = [0xff3b30, 0x34d058, 0xffd23f, 0x3fa0ff];
 
 /** Christmas decorations for the house, the yard and the street. Everything festive lives here. */
-export function buildChristmas(props: Props): Christmas {
+export function buildChristmas(props: Props, lawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>): Christmas {
   const { scene, world } = props;
+
+  // --- Snow on the ground ---------------------------------------------------------
+  lawn.material.color.set(0xe9eff6);
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 1, flatShading: true });
+  const cap = (min: Vec3, max: Vec3) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]), snowMat);
+    mesh.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  };
+  // Settled on the hedges and the shed roof.
+  cap([-110, 1.5, STREET.fenceZ - 0.3], [-YARD_HALF, 1.58, STREET.fenceZ + 0.3]);
+  cap([YARD_HALF, 1.5, STREET.fenceZ - 0.3], [110, 1.58, STREET.fenceZ + 0.3]);
+  cap([-110, 1.5, STREET.farEdgeZ - 0.65], [110, 1.58, STREET.farEdgeZ - 0.05]);
+  cap([7.62, 2.32, 6.82], [10.18, 2.39, 9.18]);
+  // A white cap over the top of the house roof.
+  const roofSnow = new THREE.Mesh(new THREE.ConeGeometry(1, 2.4, 4), snowMat);
+  roofSnow.rotation.y = Math.PI / 4;
+  roofSnow.scale.set(9.4 * 0.72, 0.72, 4.6 * 0.72);
+  roofSnow.position.set(-3, 7.45 - 1.2 * 0.72, -11);
+  scene.add(roofSnow);
+  // Drifts piled against the fence and the house.
+  const driftGeo = new THREE.IcosahedronGeometry(1, 1);
+  for (const [x, z, w, d, h] of [
+    [-13.2, 12.8, 2.2, 1.6, 0.45],
+    [13, 12.6, 2.6, 1.8, 0.5],
+    [-13.3, 4, 1.4, 2.4, 0.35],
+    [13.3, 1, 1.3, 2.2, 0.4],
+    [2, 13.3, 2.8, 1.2, 0.35],
+    [-11.5, -13.2, 2.2, 1.3, 0.4],
+    [2.2, -8.1, 1.6, 0.8, 0.3],
+    [-8.2, -8, 1.8, 0.9, 0.3],
+    [-20, -14.9, 2.4, 0.8, 0.3],
+    [26, -14.9, 2.8, 0.8, 0.3],
+    [-27, -27.1, 2.6, 0.8, 0.3],
+    [18, -27.1, 2.4, 0.8, 0.3],
+  ]) {
+    const drift = new THREE.Mesh(driftGeo, snowMat);
+    drift.scale.set(w, h, d);
+    drift.position.set(x, 0, z);
+    drift.receiveShadow = true;
+    scene.add(drift);
+  }
+
+  // --- Falling snow: a box of flakes that follows the camera -------------------------
+  const FLAKES = 1400;
+  const BOX = { w: 44, h: 16 };
+  const flake = new Float32Array(FLAKES * 3);
+  const drawn = new Float32Array(FLAKES * 3);
+  const fall = new Float32Array(FLAKES);
+  for (let i = 0; i < FLAKES; i++) {
+    flake[i * 3] = Math.random() * BOX.w;
+    flake[i * 3 + 1] = Math.random() * BOX.h;
+    flake[i * 3 + 2] = Math.random() * BOX.w;
+    fall[i] = 0.9 + Math.random() * 0.9;
+  }
+  const flakeGeo = new THREE.BufferGeometry();
+  flakeGeo.setAttribute('position', new THREE.BufferAttribute(drawn, 3));
+  const snowfall = new THREE.Points(
+    flakeGeo,
+    new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false }),
+  );
+  snowfall.frustumCulled = false;
+  scene.add(snowfall);
+  /** Under a roof: the house and the shed. */
+  const indoors = (x: number, y: number, z: number) =>
+    (x > -9 && x < 3 && z > -13.5 && z < -8.5 && y < 5) || (x > 7.6 && x < 10.2 && z > 6.8 && z < 9.2 && y < 2.3);
+  const wrap = (v: number, size: number) => ((v % size) + size) % size;
 
   // --- Fairy lights -----------------------------------------------------------
   // Unlit materials, so the bulbs glow at night without costing any real lights.
@@ -268,7 +336,7 @@ export function buildChristmas(props: Props): Christmas {
 
   // --- The neighbourhood ----------------------------------------------------------------
   // Lights along every hedge.
-  const hedgeTop = 1.56;
+  const hedgeTop = 1.68;
   const hedgeRun = (x0: number, x1: number, z: number) => {
     for (let x = x0; x < x1 - 0.1; x += 4) string([x, hedgeTop, z], [Math.min(x + 4, x1), hedgeTop, z], 0.2, 0.55);
   };
@@ -331,7 +399,20 @@ export function buildChristmas(props: Props): Christmas {
 
   const base = BULB_COLORS.map((c) => new THREE.Color(c));
   return {
-    update(time) {
+    update(time, dt, eye) {
+      for (let i = 0; i < FLAKES; i++) {
+        const j = i * 3;
+        flake[j] += Math.sin(time * 0.7 + i) * 0.25 * dt;
+        flake[j + 1] -= fall[i] * dt;
+        // Each flake wraps round inside a box centred on the camera.
+        const x = eye.x - BOX.w / 2 + wrap(flake[j] - eye.x, BOX.w);
+        const y = wrap(flake[j + 1], BOX.h);
+        const z = eye.z - BOX.w / 2 + wrap(flake[j + 2] - eye.z, BOX.w);
+        drawn[j] = x;
+        drawn[j + 1] = indoors(x, y, z) ? -50 : y;
+        drawn[j + 2] = z;
+      }
+      flakeGeo.attributes.position.needsUpdate = true;
       bulbMats.forEach((material, i) => {
         const pulse = 0.7 + 0.3 * Math.sin(time * 2.2 + i * 1.7);
         material.color.copy(base[i]).multiplyScalar(pulse);

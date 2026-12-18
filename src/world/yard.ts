@@ -19,6 +19,8 @@ export interface Yard {
   /** Places that score the first time the raccoon gets in. */
   zones: Zone[];
   kitchen: Zone;
+  /** The ground mesh, so the season can recolour it. */
+  lawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 }
 
 /** The backyard: lawn, fence, house, a shed to climb, and bins full of trash. */
@@ -162,5 +164,5 @@ export function buildYard(props: Props): Yard {
   spawnTrash(props, 'can', { x: -1, y: 0.1, z: 2.5 });
   spawnTrash(props, 'donut', { x: 3, y: 0.1, z: -3 });
 
-  return { spawn: new THREE.Vector3(0, 0.6, 5), zones, kitchen };
+  return { spawn: new THREE.Vector3(0, 0.6, 5), zones, kitchen, lawn };
 }
