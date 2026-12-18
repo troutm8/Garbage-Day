@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Garbage Day</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
+      canvas { display: block; }
+      #hud {
+        position: fixed; left: 16px; bottom: 14px; margin: 0;
+        font: 600 14px/1.4 system-ui, sans-serif; color: #e8ecff; opacity: 0.8;
+        user-select: none; pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="hud">Garbage Day — M0 skeleton · click to drop another cube</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
