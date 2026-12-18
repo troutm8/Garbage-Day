@@ -3,6 +3,8 @@
 A browser-based physics sandbox. You are a raccoon. It is the night before
 garbage day. Break into things, eat trash, make a mess.
 
+**Play it:** https://troutm8.github.io/Garbage-Day/
+
 See [PLAN.md](PLAN.md) for the design and milestones. Current state: **M0 —
 skeleton** (a cube falls onto a lawn; click to drop more).
 
