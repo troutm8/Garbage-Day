@@ -1,140 +1,75 @@
-import * as THREE from 'three';
-import RAPIER from '@dimforge/rapier3d-compat';
+import { Input } from './engine/input';
+import { BodySync, FIXED_STEP, createWorld } from './engine/physics';
+import { createStage } from './engine/stage';
+import { FollowCamera } from './raccoon/camera';
+import { Raccoon, type RaccoonState } from './raccoon/controller';
+import { buildYard } from './world/yard';
 
-const FIXED_STEP = 1 / 60;
-const MAX_CUBES = 60;
+const world = await createWorld();
+const { renderer, scene, camera } = createStage();
+const input = new Input();
 
-await RAPIER.init();
+const yard = buildYard(scene, world);
+const raccoon = new Raccoon(world, yard.spawn, Math.PI);
+scene.add(raccoon.model.root);
+const synced = [...yard.synced, new BodySync(raccoon.body, raccoon.model.root)];
 
-// --- Renderer -------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
+const follow = new FollowCamera(camera, world, renderer.domElement);
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1020);
-scene.fog = new THREE.Fog(0x0b1020, 20, 60);
+// --- HUD -------------------------------------------------------------------
+const hint = document.getElementById('hint')!;
+const HINTS: Record<RaccoonState, string> = {
+  run: 'WASD move · Shift sprint · Space jump · Q flop · mouse look',
+  flop: 'WASD wriggle · Q or Space get up',
+  recover: 'WASD wriggle · Q or Space get up',
+};
+let shownState: RaccoonState | null = null;
 
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(6, 4.5, 9);
-camera.lookAt(0, 1, 0);
-
-// --- Night lighting -------------------------------------------------------
-scene.add(new THREE.HemisphereLight(0x8fa4ff, 0x1a2414, 0.7));
-
-const moon = new THREE.DirectionalLight(0xbfd0ff, 1.6);
-moon.position.set(-8, 14, 6);
-moon.castShadow = true;
-moon.shadow.mapSize.set(2048, 2048);
-moon.shadow.camera.left = -15;
-moon.shadow.camera.right = 15;
-moon.shadow.camera.top = 15;
-moon.shadow.camera.bottom = -15;
-scene.add(moon);
-
-const porch = new THREE.PointLight(0xffb060, 30, 18);
-porch.position.set(4, 3, -3);
-scene.add(porch);
-
-// --- Physics world --------------------------------------------------------
-const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-world.timestep = FIXED_STEP;
-
-// Ground: a lawn.
-const GROUND_HALF = 25;
-const ground = new THREE.Mesh(
-  new THREE.BoxGeometry(GROUND_HALF * 2, 1, GROUND_HALF * 2),
-  new THREE.MeshStandardMaterial({ color: 0x2f5d34, roughness: 1 }),
-);
-ground.position.y = -0.5;
-ground.receiveShadow = true;
-scene.add(ground);
-world.createCollider(
-  RAPIER.ColliderDesc.cuboid(GROUND_HALF, 0.5, GROUND_HALF).setTranslation(0, -0.5, 0),
-);
-
-// Dynamic bodies and the meshes that follow them.
-interface Prop {
-  body: RAPIER.RigidBody;
-  mesh: THREE.Mesh;
-}
-const props: Prop[] = [];
-
-const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
-const cubeColors = [0xe07a3f, 0x5f8fd9, 0xd9c45f, 0x9a6fd0, 0x5fc48a];
-
-function spawnCube(x: number, y: number, z: number): Prop {
-  if (props.length >= MAX_CUBES) {
-    const oldest = props.shift()!;
-    world.removeRigidBody(oldest.body);
-    scene.remove(oldest.mesh);
-    (oldest.mesh.material as THREE.Material).dispose();
-  }
-
-  const body = world.createRigidBody(
-    RAPIER.RigidBodyDesc.dynamic()
-      .setTranslation(x, y, z)
-      .setRotation(randomQuaternion())
-      .setAngvel({ x: Math.random() * 4 - 2, y: Math.random() * 4 - 2, z: Math.random() * 4 - 2 }),
-  );
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5).setRestitution(0.3), body);
-
-  const mesh = new THREE.Mesh(
-    cubeGeometry,
-    new THREE.MeshStandardMaterial({
-      color: cubeColors[props.length % cubeColors.length],
-      roughness: 0.6,
-    }),
-  );
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-
-  const prop = { body, mesh };
-  props.push(prop);
-  return prop;
-}
-
-function randomQuaternion() {
-  const q = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI),
-  );
-  return { x: q.x, y: q.y, z: q.z, w: q.w };
-}
-
-spawnCube(0, 6, 0);
-
-window.addEventListener('pointerdown', () => {
-  spawnCube(Math.random() * 2 - 1, 7, Math.random() * 2 - 1);
+const start = document.getElementById('start')!;
+document.addEventListener('pointerlockchange', () => {
+  start.hidden = document.pointerLockElement === renderer.domElement;
 });
+// Any key also dismisses the prompt, for when pointer lock is unavailable.
+window.addEventListener('keydown', () => (start.hidden = true), { once: true });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// --- Game loop: fixed-step physics, render every frame ---------------------
-const clock = new THREE.Clock();
+// --- Game loop: fixed-step physics, render every frame ------------------------
+let last = performance.now();
 let accumulator = 0;
 
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop((now) => {
   // Clamp so a backgrounded tab does not cause a huge catch-up burst.
-  accumulator += Math.min(clock.getDelta(), 0.1);
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  accumulator += dt;
+
   while (accumulator >= FIXED_STEP) {
+    raccoon.fixedUpdate(input, follow.yaw);
     world.step();
+    for (const s of synced) s.capture();
+    input.endStep();
     accumulator -= FIXED_STEP;
   }
 
-  for (const { body, mesh } of props) {
-    const t = body.translation();
-    const r = body.rotation();
-    mesh.position.set(t.x, t.y, t.z);
-    mesh.quaternion.set(r.x, r.y, r.z, r.w);
+  const alpha = accumulator / FIXED_STEP;
+  for (const s of synced) s.apply(alpha);
+
+  raccoon.model.update(dt, {
+    speed: raccoon.speed,
+    vy: raccoon.body.linvel().y,
+    grounded: raccoon.grounded,
+    flopped: raccoon.state === 'flop',
+  });
+  follow.update(dt, raccoon.model.root.position);
+
+  if (raccoon.state !== shownState) {
+    shownState = raccoon.state;
+    hint.textContent = HINTS[shownState];
   }
 
   renderer.render(scene, camera);
 });
+
+if (import.meta.env.DEV) {
+  // Handy in the browser console and for automated checks.
+  Object.assign(window, { __gd: { raccoon, follow, world } });
+}

@@ -7,15 +7,27 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; }
       canvas { display: block; }
-      #hud {
+      #hint {
         position: fixed; left: 16px; bottom: 14px; margin: 0;
-        font: 600 14px/1.4 system-ui, sans-serif; color: #e8ecff; opacity: 0.8;
-        user-select: none; pointer-events: none;
+        font: 600 14px/1.4 system-ui, sans-serif; color: #e8ecff; opacity: 0.85;
+        text-shadow: 0 1px 3px #000a; user-select: none; pointer-events: none;
       }
+      #start {
+        position: fixed; inset: 0; display: grid; place-content: start center; padding-top: 12vh; text-align: center;
+        font-family: system-ui, sans-serif; color: #e8ecff; pointer-events: none;
+        background: linear-gradient(#0b1020cc, #0b102000 55%);
+      }
+      #start[hidden] { display: none; }
+      #start h1 { margin: 0; font-size: clamp(40px, 8vw, 88px); letter-spacing: 0.02em; text-shadow: 0 3px 12px #000c; }
+      #start p { margin: 10px 0 0; font-size: 18px; font-weight: 600; opacity: 0.9; text-shadow: 0 1px 4px #000c; }
     </style>
   </head>
   <body>
-    <p id="hud">Garbage Day — M0 skeleton · click to drop another cube</p>
+    <div id="start">
+      <h1>Garbage Day</h1>
+      <p>Click to play</p>
+    </div>
+    <p id="hint"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
